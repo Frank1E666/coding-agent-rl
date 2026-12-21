@@ -9,7 +9,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 POLICY=$ML/outputs/round1/sft/merged
 INIT=$ML/outputs/round5/grpo/adapters/v29     # round 5's last adapter
 ROLL=$AGENT/work/round7               # rollout outputs (written by nobody)

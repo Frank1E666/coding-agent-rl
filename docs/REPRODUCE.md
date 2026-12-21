@@ -67,7 +67,7 @@ PIP_INDEX_URL=https://repo.huaweicloud.com/repository/pypi/simple \
 - **核对部署**：在服务器上计算代码树哈希，与本地 `git archive` 解出的结果比对：
 
 ```bash
-cd /opt/coding-agent/budget-agent && find src scripts configs -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-16
+cd /opt/coding-agent/coding-agent-rl && find src scripts configs -type f | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-16
 ```
 
 ## 4. 各轮实验
@@ -91,36 +91,36 @@ setsid nohup bash scripts/autodl/replicate_eval.sh > logs/replication.log 2>&1 &
 第三轮使用加固后的 harness：`configs/swesmith-vllm-tokens.toml`，按题时限、命令内存上限、按真实 token 计算的上下文预算。先迁移任务清单，再按冻结的参数启动：
 
 ```bash
-cd /opt/coding-agent/swesmith && python /opt/coding-agent/budget-agent/scripts/add_test_timeouts.py \
+cd /opt/coding-agent/swesmith && python /opt/coding-agent/coding-agent-rl/scripts/add_test_timeouts.py \
   --admission admission.jsonl train.jsonl eval.jsonl smoke32.jsonl
 STEPS=40 MAX_MINUTES=180 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round3_grpo.sh > logs/round3.log 2>&1 &
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round3_grpo.sh > logs/round3.log 2>&1 &
 ```
 
 第四轮（标注 A/B）和第五轮（前缀打包下的第二次 GRPO，标注方式由第四轮的规则决定）：
 
 ```bash
-setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round4_labels_ab.sh > logs/round4.log 2>&1 &
+setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round4_labels_ab.sh > logs/round4.log 2>&1 &
 STEPS=60 MAX_MINUTES=180 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 SEED=1 LABELS=fixed \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round5_grpo.sh > logs/round5.log 2>&1 &
-setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round6_labels_sft.sh > logs/round6.log 2>&1 &
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round5_grpo.sh > logs/round5.log 2>&1 &
+setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round6_labels_sft.sh > logs/round6.log 2>&1 &
 STEPS=60 MAX_MINUTES=180 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 SEED=2 \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round7_grpo.sh > logs/round7.log 2>&1 &
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round7_grpo.sh > logs/round7.log 2>&1 &
 STEPS=29 MAX_MINUTES=240 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 SEED=1 \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round8_grpo.sh > logs/round8.log 2>&1 &
-setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round9_eval.sh > logs/round9.log 2>&1 &   # 只评测，不训练
-setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round10_fresh_tasks.sh > logs/round10.log 2>&1 &
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round8_grpo.sh > logs/round8.log 2>&1 &
+setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round9_eval.sh > logs/round9.log 2>&1 &   # 只评测，不训练
+setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round10_fresh_tasks.sh > logs/round10.log 2>&1 &
 STEPS=29 MAX_MINUTES=240 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 SEED=2 \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round11_seed.sh > logs/round11.log 2>&1 &
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round11_seed.sh > logs/round11.log 2>&1 &
 STEPS=29 MAX_MINUTES=360 LR=2e-5 TURNS_PER_ATTEMPT=4 MINIBATCHES=4 SEED=1 \
-  setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/round12_3b.sh > logs/round12.log 2>&1 &   # 需要先下载 Qwen2.5-Coder-3B-Instruct
+  setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/round12_3b.sh > logs/round12.log 2>&1 &   # 需要先下载 Qwen2.5-Coder-3B-Instruct
 ```
 
 轮次之间用 `chain_round.sh` 衔接：等上一轮的驱动脚本正常结束（日志里有完成标记）、GPU 空闲、新代码树的哈希核对通过，再部署并启动下一轮。第八轮到第九轮就是这样排队的：
 
 ```bash
 setsid nohup bash chain_round.sh --after round8_grpo --marker "== round 8 done" \
-  --deploy /opt/coding-agent/incoming/budget-agent-<commit>.tar.gz --tree <代码树哈希> \
+  --deploy /opt/coding-agent/incoming/coding-agent-rl-<commit>.tar.gz --tree <代码树哈希> \
   --start round9_eval > logs/chain_round9.log 2>&1 &
 ```
 

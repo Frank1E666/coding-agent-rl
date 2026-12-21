@@ -247,7 +247,7 @@ v3 的真实模型在自建协议题 `slugify-digits` 上通过了独立测试�
 复现只需 CPU 和仓库内文件。下列命令将报告写入新目录，`summary.csv` 中可核对 `graded=7`、`invalid_budget_attempts=6` 与空的 `success_rate`。
 
 ```powershell
-.venv/Scripts/python.exe -m budget_agent report --input runs/iteration-20261027-06/cases --output runs/my-ledger-comparison
+.venv/Scripts/python.exe -m coding_agent_rl report --input runs/iteration-20261027-06/cases --output runs/my-ledger-comparison
 .venv/Scripts/python.exe -m pytest -q tests/test_paired.py -k saved_request_ledger
 ```
 
@@ -259,13 +259,13 @@ v3 的真实模型在自建协议题 `slugify-digits` 上通过了独立测试�
 
 ## 2026-10-28 23:45 · 定时复核：阻塞未变，去重记录
 
-工作区干净、168b6f2的[CI](https://github.com/amzing2334-jpg/budget-agent/actions/runs/40678334613)成功，无新增模型产物。IAB库存页单次访问仍为ERR_CONNECTION_CLOSED，Chrome连接不可用，账户/库存/账单未核验。官方页面一次批量复核于15:45:19–15:45:22 UTC完成：百度J101404仍2026-07-21，Seed和SWE-bench指南无可见发布日期，要求无实质变化、未确认新HC。未重测核心代码、训练、调用模型或租用。
+工作区干净、168b6f2的[CI](https://github.com/Frank1E666/coding-agent-rl/actions/runs/40678334613)成功，无新增模型产物。IAB库存页单次访问仍为ERR_CONNECTION_CLOSED，Chrome连接不可用，账户/库存/账单未核验。官方页面一次批量复核于15:45:19–15:45:22 UTC完成：百度J101404仍2026-07-21，Seed和SWE-bench指南无可见发布日期，要求无实质变化、未确认新HC。未重测核心代码、训练、调用模型或租用。
 
 连续数轮状态不变，不再把相同等待状态单独包装成迭代。后续同状态复核追加到本地原始日志 `runs/heartbeat-status/checks.jsonl`（未纳入Git，供接续读取），避免仅为无变化检查反复提交并触发完整CI。出现新的失败证据、招聘要求或云端条件变化后，再更新本文件并按本轮实际修改验收、推送；每4小时检查本身继续。原实验与历史记录保留。
 
 ## 2026-10-28 19:13 · 定时复核：冻结条件不变
 
-工作区干净，[9be8d6c的CI](https://github.com/amzing2334-jpg/budget-agent/actions/runs/40648684618)成功，近期目录没有新增模型实验。重新计算源码、reference-qwen38-max.toml及两份任务清单SHA-256，均与已冻结参考计划一致；未修改核心代码、重复完整测试或执行模型。没有新用户登录反馈，本轮不重复打开已连续失败的云页面；不把15:11的访问失败当作19:13已实测状态。旧账单/实例及当前库存仍未确认，无租用或新增费用。
+工作区干净，[9be8d6c的CI](https://github.com/Frank1E666/coding-agent-rl/actions/runs/40648684618)成功，近期目录没有新增模型实验。重新计算源码、reference-qwen38-max.toml及两份任务清单SHA-256，均与已冻结参考计划一致；未修改核心代码、重复完整测试或执行模型。没有新用户登录反馈，本轮不重复打开已连续失败的云页面；不把15:11的访问失败当作19:13已实测状态。旧账单/实例及当前库存仍未确认，无租用或新增费用。
 
 官方访问2026-10-28 11:12:30–11:12:54 UTC（北京时间19:12:30–19:12:54）：前述百度J101404（2026-07-21）、Seed与SWE-bench指南（无可见发布日期）要求未变，未确认新HC。腾讯108212仍只有官方搜索索引、直接正文为空；索引补充Python/深度学习基础、LLM/Agent理解和独立设计实验调试能力，游戏引擎经验为加分项。这些尚未由详情页核验，不据此调整项目方向。
 
@@ -273,7 +273,7 @@ v3 的真实模型在自建协议题 `slugify-digits` 上通过了独立测试�
 
 ## 2026-10-28 15:11 · 定时复核：访问未恢复，保持冻结源码
 
-工作区干净，无新增模型轨迹；ec47dcd的[CI](https://github.com/amzing2334-jpg/budget-agent/actions/runs/40624939861)成功。29份源码与待部署归档逐项参与同一指纹计算，均为9eca5b00e98924a444330d2a1dca975330739743f8efc6c4b3103d21eb0d205c；归档SHA-256仍为2bae6cca282c3e824624d6f0bbd9d80418d2d7b4cfe93b80d4425bb6736f9c30。没有新失败证据支持改代码，未重复测试或执行模型/训练。
+工作区干净，无新增模型轨迹；ec47dcd的[CI](https://github.com/Frank1E666/coding-agent-rl/actions/runs/40624939861)成功。29份源码与待部署归档逐项参与同一指纹计算，均为9eca5b00e98924a444330d2a1dca975330739743f8efc6c4b3103d21eb0d205c；归档SHA-256仍为2bae6cca282c3e824624d6f0bbd9d80418d2d7b4cfe93b80d4425bb6736f9c30。没有新失败证据支持改代码，未重复测试或执行模型/训练。
 
 本轮IAB库存页一次直接访问仍返回ERR_CONNECTION_CLOSED，Chrome未出现在可用连接中，未访问账户或提交订单。不能据此断言平台全站故障；当前库存、旧账单及实例状态未知。README将上午库存明确为历史观察，避免误解为实时可租。没有新增费用，也未重复索要已经给出的预算授权。
 

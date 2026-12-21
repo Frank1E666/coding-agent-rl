@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.context import ContextManager
-from budget_agent.schema import Event
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.context import ContextManager
+from coding_agent_rl.schema import Event
 
 
 SPEC = importlib.util.spec_from_file_location("replay_read_memory", Path(__file__).parents[1] / "scripts/replay_read_memory.py")

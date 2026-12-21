@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from budget_agent.schema import Task
-from budget_agent.tasks import load_tasks, smoke_actions
+from coding_agent_rl.schema import Task
+from coding_agent_rl.tasks import load_tasks, smoke_actions
 
 
 def manifest(tmp_path, rows, name="tasks.jsonl", as_array=False):

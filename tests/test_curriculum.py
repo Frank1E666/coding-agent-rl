@@ -1,9 +1,9 @@
 import json
 from pathlib import Path
 
-from budget_agent.environment import create_environment
-from budget_agent.learning.curriculum import generate_curriculum
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import create_environment
+from coding_agent_rl.learning.curriculum import generate_curriculum
+from coding_agent_rl.schema import RunConfig, Task
 
 
 def read_rows(path):

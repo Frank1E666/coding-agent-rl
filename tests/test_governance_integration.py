@@ -5,12 +5,12 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.cli import build_parser, load_config, main
-from budget_agent.models import ScriptedModel, parse_action
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.cli import build_parser, load_config, main
+from coding_agent_rl.models import ScriptedModel, parse_action
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,7 +49,7 @@ def test_restricted_run_records_denial_and_audits_verified_repair(tmp_path):
     assert audit["evidence_kind"] == "scripted_smoke"
     assert source_result.read_bytes() == original
     assert main(["audit", "--input", str(source_result), "--output", str(output)]) == 2
-    from budget_agent.report import generate_report
+    from coding_agent_rl.report import generate_report
     report = generate_report(source_result.parent, tmp_path / "report")
     for kind in ("html", "markdown"):
         text = report[kind].read_text(encoding="utf-8")
@@ -128,7 +128,7 @@ def test_openjudge_audit_cli_uses_real_optional_runner(tmp_path):
 
 def test_openjudge_grader_error_cannot_fall_back_to_builtin_success(tmp_path, monkeypatch):
     pytest.importorskip("openjudge", reason="Optional OpenJudge contract environment is not configured")
-    from budget_agent.openjudge_adapter import RunContractGrader
+    from coding_agent_rl.openjudge_adapter import RunContractGrader
     original = RunContractGrader._aevaluate
 
     async def failed_quality(self, result):

@@ -11,7 +11,7 @@
 # Cloud 10.7 MB/s, files.pythonhosted.org 7.4 MB/s, academic acceleration 0.28 MB/s.
 set -euo pipefail
 PORT=$1; HOST=$2; DATA=$3
-KEY=${KEY:-$HOME/.ssh/autodl_budget_agent_ed25519}
+KEY=${KEY:-$HOME/.ssh/autodl_coding_agent_rl_ed25519}
 SSH=(ssh -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -p "$PORT" "$HOST")
 SCP=(scp -i "$KEY" -o IdentitiesOnly=yes -o BatchMode=yes -P "$PORT")
 HERE=$(cd "$(dirname "$0")/../.." && pwd)
@@ -27,17 +27,17 @@ fi
 
 REF=${REF:-main}
 echo "== ship code ($REF @ $(git -C "$HERE" rev-parse --short "$REF")) and data"
-git -C "$HERE" archive --format=tar.gz -o "$LOGS/budget-agent.tar.gz" "$REF"
+git -C "$HERE" archive --format=tar.gz -o "$LOGS/coding-agent-rl.tar.gz" "$REF"
 "${SSH[@]}" 'mkdir -p /opt/coding-agent/incoming /root/autodl-tmp/coding-agent-rl/logs'
-"${SCP[@]}" "$LOGS/budget-agent.tar.gz" "$DATA" "$HOST:/opt/coding-agent/incoming/"
+"${SCP[@]}" "$LOGS/coding-agent-rl.tar.gz" "$DATA" "$HOST:/opt/coding-agent/incoming/"
 "${SSH[@]}" "set -e; cd /opt/coding-agent
-  rm -rf budget-agent.new && mkdir budget-agent.new && tar -xzf incoming/budget-agent.tar.gz -C budget-agent.new
-  rm -rf budget-agent && mv budget-agent.new budget-agent
+  rm -rf coding-agent-rl.new && mkdir coding-agent-rl.new && tar -xzf incoming/coding-agent-rl.tar.gz -C coding-agent-rl.new
+  rm -rf coding-agent-rl && mv coding-agent-rl.new coding-agent-rl
   mkdir -p swesmith-src && tar -xzf incoming/$(basename "$DATA") -C swesmith-src
   chmod -R a+rX /opt/coding-agent"
 
 echo "== isolated environments (background on the instance)"
-"${SSH[@]}" "PIP_INDEX_URL='${PIP_INDEX_URL:-}' setsid nohup bash /opt/coding-agent/budget-agent/scripts/autodl/setup_isolated.sh \
+"${SSH[@]}" "PIP_INDEX_URL='${PIP_INDEX_URL:-}' setsid nohup bash /opt/coding-agent/coding-agent-rl/scripts/autodl/setup_isolated.sh \
   > /root/autodl-tmp/coding-agent-rl/logs/setup-$STAMP.log 2>&1 < /dev/null &"
 echo "setup started; follow /root/autodl-tmp/coding-agent-rl/logs/setup-$STAMP.log"
 echo "recon saved to $LOGS/recon.txt"

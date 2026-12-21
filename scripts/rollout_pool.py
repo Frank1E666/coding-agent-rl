@@ -21,9 +21,9 @@ import time
 import tomllib
 from typing import Any
 
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 def pass_at_k(n: int, c: int, k: int) -> float:

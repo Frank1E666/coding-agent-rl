@@ -5,8 +5,8 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.environment import DockerEnvironment, EnvironmentError, create_environment, _GIT_SNAPSHOT, _verified
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import DockerEnvironment, EnvironmentError, create_environment, _GIT_SNAPSHOT, _verified
+from coding_agent_rl.schema import RunConfig, Task
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_grade_marker_after_interleaved_docker_test_progress():
     # Actual v2 failure: Docker interleaved stderr progress before the stdout verdict.
-    marker = "BUDGET_AGENT_GRADE_fde87b61f4af484aa17c0d00fc6f5094"
+    marker = "CODING_AGENT_GRADE_fde87b61f4af484aa17c0d00fc6f5094"
     verdict = {"tests_run": 5, "failures": 0, "errors": 0, "skipped": 0, "successful": True}
     output = "test_hidden_4 (private_verifier.Tests.test_hidden_4) ... " + marker + json.dumps(verdict) + "\nok\nOK\n"
     assert _verified({"ok": True, "output": output}, marker) == (True, verdict)
@@ -144,7 +144,7 @@ def test_fixture_patch_refuses_lossy_replacement_of_non_utf8_bytes(tmp_path):
 
 
 def test_a_verifier_hung_by_the_candidate_is_a_failed_repair(tmp_path):
-    from budget_agent.evaluation import verified_outcome
+    from coding_agent_rl.evaluation import verified_outcome
 
     env = create_environment(load_task(), RunConfig(timeout_seconds=2), tmp_path / "run")
     env.execute({"tool": "write_file", "path": "slugify.py", "content": "while True:\n    pass\n"})
@@ -217,7 +217,7 @@ def test_zero_exit_during_import_cannot_fake_test_success(tmp_path):
 
 
 @pytest.mark.parametrize("verifier", [
-    "import missing_budget_agent_verifier_dependency\n",
+    "import missing_coding_agent_rl_verifier_dependency\n",
     "# No tests discovered\n",
     "import unittest\n@unittest.skip('dependency unavailable')\n"
     "class Tests(unittest.TestCase):\n    def test_skipped(self): pass\n",
@@ -249,7 +249,7 @@ def test_incomplete_verification_cannot_produce_reward(output, ok):
     ({"successful": True, "tests_run": 1, "skipped": 0}, True),
 ])
 def test_docker_grading_distinguishes_unscored_from_failure(tmp_path, monkeypatch, verdict, expected):
-    import budget_agent.environment as module
+    import coding_agent_rl.environment as module
 
     env = DockerEnvironment.__new__(DockerEnvironment)
     env.task, env.config = load_task(), RunConfig(environment="docker")
@@ -261,7 +261,7 @@ def test_docker_grading_distinguishes_unscored_from_failure(tmp_path, monkeypatc
         # Exercise the real grading command and verdict parser without starting Docker.
         import re
         assert command[-6:-2] == [env.provenance["image_id"], "python", "-I", "-B"]
-        marker = re.search(r"BUDGET_AGENT_GRADE_[a-f0-9]+", command[-1])[0]
+        marker = re.search(r"CODING_AGENT_GRADE_[a-f0-9]+", command[-1])[0]
         output = "ModuleNotFoundError" if verdict is None else marker + json.dumps(verdict)
         return {"ok": verdict is not None, "output": output,
                 "returncode": 1 if verdict is None else 0, "timed_out": False}
@@ -313,7 +313,7 @@ def test_docker_revision_names_the_tree_inside_the_container():
 
 
 def test_docker_start_failure_is_not_a_model_failure(tmp_path, monkeypatch):
-    import budget_agent.environment as module
+    import coding_agent_rl.environment as module
 
     env = DockerEnvironment.__new__(DockerEnvironment)
     env.task = load_task()
@@ -331,7 +331,7 @@ def test_docker_start_failure_is_not_a_model_failure(tmp_path, monkeypatch):
 @pytest.fixture
 def docker_setup(monkeypatch):
     """An image whose setup commit differs from the issue's source baseline."""
-    import budget_agent.environment as module
+    import coding_agent_rl.environment as module
 
     calls = []
     state = {"head": "b" * 40, "running": False, "failure": None,

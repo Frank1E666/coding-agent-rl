@@ -2,9 +2,9 @@ from copy import deepcopy
 
 import pytest
 
-from budget_agent.budget import Budget, TokenCounter
-from budget_agent.evaluation import evaluate_run
-from budget_agent.schema import ModelResponse, RunConfig
+from coding_agent_rl.budget import Budget, TokenCounter
+from coding_agent_rl.evaluation import evaluate_run
+from coding_agent_rl.schema import ModelResponse, RunConfig
 
 
 def complete_result():

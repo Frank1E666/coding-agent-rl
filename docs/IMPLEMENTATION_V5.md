@@ -53,7 +53,7 @@
 另提供显式离线回放：
 
 ```powershell
-.venv\Scripts\python.exe -m budget_agent diagnose --input runs/cloud-v4-20261022-01-protocol --output runs/my-v4-diagnostics.json
+.venv\Scripts\python.exe -m coding_agent_rl diagnose --input runs/cloud-v4-20261022-01-protocol --output runs/my-v4-diagnostics.json
 ```
 
 输出路径必须不存在。命令读取 `trajectory.jsonl/calls.jsonl`，不调用模型、不修改源记录。

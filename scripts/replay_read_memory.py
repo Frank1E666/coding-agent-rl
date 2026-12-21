@@ -10,11 +10,11 @@ import re
 from statistics import mean
 from typing import Any
 
-from budget_agent.budget import TokenCounter
-from budget_agent.context import ContextManager, ContextOverflow
-from budget_agent.observations import parse_read_observation
-from budget_agent.runner import source_fingerprint
-from budget_agent.schema import Event
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.context import ContextManager, ContextOverflow
+from coding_agent_rl.observations import parse_read_observation
+from coding_agent_rl.runner import source_fingerprint
+from coding_agent_rl.schema import Event
 
 
 TASK_PREFIX = "Task requirements (preserve in full):\n"

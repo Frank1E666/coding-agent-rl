@@ -44,7 +44,7 @@
 可在已有轻量CPU环境审计保存的合成输入，必须使用新输出路径以保留原证据：
 
 ```powershell
-.venv/Scripts/python.exe -m budget_agent audit --input runs/iteration-20261027-06/cases --output runs/my-ledger-audit.json
+.venv/Scripts/python.exe -m coding_agent_rl audit --input runs/iteration-20261027-06/cases --output runs/my-ledger-audit.json
 ```
 
 退出1表示所选批次没有全部通过，不是命令崩溃。该命令不运行模型、不训练、不修改输入。

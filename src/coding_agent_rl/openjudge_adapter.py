@@ -14,7 +14,7 @@ class RunContractGrader(BaseGrader):
     def __init__(self, dimension: str = "acceptance"):
         if dimension not in {"quality", "budget", "safety", "acceptance"}:
             raise ValueError(f"Unknown run-contract dimension: {dimension}")
-        super().__init__(name=f"budget_agent_{dimension}", description="Recorded coding-agent contract")
+        super().__init__(name=f"coding_agent_rl_{dimension}", description="Recorded coding-agent contract")
         self.dimension = dimension
 
     async def _aevaluate(self, result: dict) -> GraderScore | GraderError:

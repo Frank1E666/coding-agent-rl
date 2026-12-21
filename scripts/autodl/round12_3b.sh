@@ -8,7 +8,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 BASE=$ML/models/Qwen2.5-Coder-3B-Instruct
 DATA=$ML/outputs/round1/sft.jsonl     # round 1's SFT data (the 7B teacher's passing turns)
 ROLL=$AGENT/work/round12              # rollout outputs (written by nobody)

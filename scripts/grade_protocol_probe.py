@@ -4,8 +4,8 @@ import json
 from pathlib import Path
 import subprocess
 
-from budget_agent.report import generate_report
-from budget_agent.swebench import attach_grades, evaluation_command, export_predictions
+from coding_agent_rl.report import generate_report
+from coding_agent_rl.swebench import attach_grades, evaluation_command, export_predictions
 from probe_history_format import summarize
 
 

@@ -26,7 +26,7 @@ pull request 和合并后的 `main` 各跑一次；同一个 pull request 的新
 
 ## 代码约定
 
-- **库**（`src/budget_agent`）只依赖标准库；tiktoken、tokenizers、torch 等是可选依赖，按需导入。
+- **库**（`src/coding_agent_rl`）只依赖标准库；tiktoken、tokenizers、torch 等是可选依赖，按需导入。
 - **类型**：库和脚本都在 mypy 下无错误（`check_untyped_defs`）。
 - **长度契约**：`zip` 一律写 `strict=True`，长度不一致时报错，而不是悄悄截断。
 - **测试**：每个行为改动都带测试。训练相关的数值改动要有与参考计算的对照（小模型，CPU）。

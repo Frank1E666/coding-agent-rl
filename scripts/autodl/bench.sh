@@ -7,7 +7,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 OUT=$AGENT/work/bench                # attempts written by nobody; bench.json/md by root
 mkdir -p "$OUT"
 chown nobody:nogroup "$OUT"

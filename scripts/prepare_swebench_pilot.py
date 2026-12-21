@@ -12,7 +12,7 @@ import tempfile
 import urllib.parse
 import urllib.request
 
-from budget_agent.swebench import import_tasks
+from coding_agent_rl.swebench import import_tasks
 
 
 def main():
@@ -35,7 +35,7 @@ def main():
         raise ValueError("The requested slice is incomplete; manifest was not written")
     # Raw rows may contain grading labels. Keep them only in a temporary file,
     # removed immediately after the whitelist-based conversion.
-    with tempfile.TemporaryDirectory(prefix="budget-agent-import-") as directory:
+    with tempfile.TemporaryDirectory(prefix="coding-agent-rl-import-") as directory:
         source = Path(directory) / "rows.json"
         source.write_text(json.dumps(rows), encoding="utf-8")
         count = import_tasks(source, args.output, split=args.split)

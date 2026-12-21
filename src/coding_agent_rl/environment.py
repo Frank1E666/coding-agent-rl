@@ -373,7 +373,7 @@ def _verification_command(python: str) -> tuple[list[str], str]:
     verifier's imports. Code under test still runs in this process and can
     tamper with it, so the verdict is evidence about honest repairs only.
     """
-    marker = "BUDGET_AGENT_GRADE_" + uuid.uuid4().hex
+    marker = "CODING_AGENT_GRADE_" + uuid.uuid4().hex
     code = (
         "import json,os,runpy,sys,types,unittest\n" + inspect.getsource(VerificationResult) + "\n"
         "sys.path.insert(0,os.getcwd())\n"
@@ -607,7 +607,7 @@ class DockerEnvironment:
         self.task, self.config = task, config
         self.run_dir = Path(run_dir).resolve()
         self.run_dir.mkdir(parents=True, exist_ok=True)
-        self.container = f"budget-agent-{uuid.uuid4().hex[:12]}"
+        self.container = f"coding-agent-rl-{uuid.uuid4().hex[:12]}"
         self.local: LocalEnvironment | None = None
         self.workdir = task.workdir if task.kind == "swebench" else "/workspace"
         image = task.image if task.kind == "swebench" else config.docker_image

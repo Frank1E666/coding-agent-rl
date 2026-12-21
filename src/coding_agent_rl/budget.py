@@ -43,7 +43,7 @@ class TokenCounter:
             try:
                 from tokenizers import Tokenizer
             except ImportError as exc:
-                raise ValueError("Install budget-agent[tokens] to count with a tokenizer.json file") from exc
+                raise ValueError("Install coding-agent-rl[tokens] to count with a tokenizer.json file") from exc
             try:
                 tokenizer = Tokenizer.from_file(name.removeprefix("hf-file:"))
             except Exception as exc:  # the Rust binding raises a bare Exception for unreadable files
@@ -53,7 +53,7 @@ class TokenCounter:
             try:
                 import tiktoken
             except ImportError as exc:
-                raise ValueError("Install budget-agent[tokens] to use a tiktoken encoding") from exc
+                raise ValueError("Install coding-agent-rl[tokens] to use a tiktoken encoding") from exc
             try:
                 encoding = tiktoken.get_encoding(name.removeprefix("tiktoken:"))
             except ValueError as exc:

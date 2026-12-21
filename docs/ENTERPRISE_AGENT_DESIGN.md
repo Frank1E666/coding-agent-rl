@@ -49,7 +49,7 @@ flowchart LR
 
 ```powershell
 .venv\Scripts\python.exe scripts/demo_governance.py --output runs/my-contract-demo
-.venv\Scripts\python.exe -m budget_agent audit --input runs/my-contract-demo --output runs/my-contract-audit.json
+.venv\Scripts\python.exe -m coding_agent_rl audit --input runs/my-contract-demo --output runs/my-contract-audit.json
 ```
 
 演示含一条独立通过和一条独立失败，因此整批 audit 的预期退出码是 **1**。输出0只表示所选记录的三个合同全部通过，不表示模型通过生产验收。输出文件已存在则拒绝覆盖。原始实验轨迹不被审计命令重写。
@@ -57,14 +57,14 @@ flowchart LR
 在配置了固定 OpenJudge 源码和合同依赖的 CPU 环境中，可直接使用同一批证据：
 
 ```text
-python -m budget_agent audit --engine openjudge --input runs/my-contract-demo --output runs/my-openjudge-audit.json
+python -m coding_agent_rl audit --engine openjudge --input runs/my-contract-demo --output runs/my-openjudge-audit.json
 ```
 
 专用合同环境没有安装本项目包时，须把本项目`src`和固定上游源码目录同时加入`PYTHONPATH`。例如当前Windows环境：
 
 ```powershell
 $env:PYTHONPATH = 'C:/找工作/budget-agent/src;C:/找工作/.budget-agent-research/openjudge'
-& 'C:/找工作/.budget-agent-research/openjudge-contract-venv/Scripts/python.exe' -m budget_agent audit --engine openjudge --input runs/my-contract-demo --output runs/my-openjudge-audit.json
+& 'C:/找工作/.budget-agent-research/openjudge-contract-venv/Scripts/python.exe' -m coding_agent_rl audit --engine openjudge --input runs/my-contract-demo --output runs/my-openjudge-audit.json
 ```
 
 `requirements-openjudge-contract.lock.txt` 固定该最小合同环境的直接与传递依赖；完整 OpenJudge 的模型、生成器和其他功能不属于这份环境。CI 的独立 job checkout 精确上游 SHA，并运行真实官方异步评分器。核心运行与内置审计不依赖 OpenJudge。若显式选择的上游评分器异常、缺结果或给出 GraderError，命令返回1，不静默退回内置成功。
@@ -72,7 +72,7 @@ $env:PYTHONPATH = 'C:/找工作/budget-agent/src;C:/找工作/.budget-agent-rese
 真实云端候选运行的命令形式如下，但本轮没有执行：
 
 ```text
-python -m budget_agent run --config configs/guarded-reflection.toml --tasks tasks/reviewed-dev.jsonl --model <固定模型版本> --base-url <已核实的服务地址> --output runs/guarded-dev
+python -m coding_agent_rl run --config configs/guarded-reflection.toml --tasks tasks/reviewed-dev.jsonl --model <固定模型版本> --base-url <已核实的服务地址> --output runs/guarded-dev
 ```
 
 `tasks/reviewed-dev.jsonl` 是待准备的可信任务清单占位路径，不是当前已存在的数据集。模型凭证只使用环境变量；在确认主机、镜像、任务和独立费用方案前不能把该示例当作可立即执行的授权。

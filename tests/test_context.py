@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.context import ContextManager, ContextOverflow
-from budget_agent.schema import Event
-from budget_agent.cli import load_config
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.context import ContextManager, ContextOverflow
+from coding_agent_rl.schema import Event
+from coding_agent_rl.cli import load_config
 
 
 def event(number, *, revision="r1", ok=True, tool="run", output="output", **action):

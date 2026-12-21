@@ -15,12 +15,12 @@ BEFORE = "0406dbb2e14ad48a290385e2279a09a62a547e96"
 
 def worker(source, temp, version):
     sys.path.insert(0, str(source / "src"))
-    from budget_agent.budget import TokenCounter
-    from budget_agent.models import ScriptedModel
-    from budget_agent.paired import analyze_paired
-    from budget_agent.report import load_results
-    from budget_agent.runner import run_task
-    from budget_agent.schema import RunConfig, Task
+    from coding_agent_rl.budget import TokenCounter
+    from coding_agent_rl.models import ScriptedModel
+    from coding_agent_rl.paired import analyze_paired
+    from coding_agent_rl.report import load_results
+    from coding_agent_rl.runner import run_task
+    from coding_agent_rl.schema import RunConfig, Task
 
     folder = temp / version
     repo = folder / "fixture"

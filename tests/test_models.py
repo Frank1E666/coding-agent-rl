@@ -4,8 +4,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from budget_agent.models import ModelError, OpenAICompatibleModel, parse_action
-from budget_agent.schema import RunConfig
+from coding_agent_rl.models import ModelError, OpenAICompatibleModel, parse_action
+from coding_agent_rl.schema import RunConfig
 
 
 @pytest.fixture

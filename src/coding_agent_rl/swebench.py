@@ -111,7 +111,7 @@ def evaluation_command(predictions_path: Path, dataset_name: str = "SWE-bench/SW
     if max_workers <= 0:
         raise ValueError("max_workers must be positive")
     if run_id is None:
-        run_id = "budget-agent-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
+        run_id = "coding-agent-rl-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:8]
     if not re.fullmatch(r"[A-Za-z0-9_.-]+", run_id):
         raise ValueError("run_id must contain only letters, digits, dot, underscore, or hyphen")
     command = [python_executable or sys.executable, "-m", "swebench.harness.run_evaluation", "--dataset_name", dataset_name, "--predictions_path", str(Path(predictions_path).resolve()), "--max_workers", str(max_workers), "--run_id", run_id]

@@ -40,25 +40,25 @@ v2 在 v1 执行与评分环境上增加开源模型、LoRA、SFT 和真实的�
 以下命令在已连接的云端 Linux 终端执行，仅作为已获授权的训练操作参考，不延长当前租期或扩大预算。下一阶段实验应先根据实际任务、显存和时长估算所需费用。每次运行选择新输出目录；实例归还后，本地磁盘上的虚拟环境需要按配置记录重建。
 
 ```bash
-source /home/featurize/budget-agent-env/bin/activate
-cd /home/featurize/work/budget-agent
+source /home/featurize/coding-agent-rl-env/bin/activate
+cd /home/featurize/work/coding-agent-rl
 
 # 12 个训练任务、6 个评测任务；SFT 仅导出训练答案
-python -m budget_agent.learning.cli curriculum --output data/curriculum
+python -m coding_agent_rl.learning.cli curriculum --output data/curriculum
 
 # 未训练的模型基线
-python -m budget_agent.learning.cli evaluate --tasks data/curriculum/eval.jsonl --output runs/my-v2/base-eval
+python -m coding_agent_rl.learning.cli evaluate --tasks data/curriculum/eval.jsonl --output runs/my-v2/base-eval
 
 # 学习工具协议；这一步是 SFT
-python -m budget_agent.learning.cli sft --data data/curriculum/sft.jsonl --steps 60 --output runs/my-v2/sft
+python -m coding_agent_rl.learning.cli sft --data data/curriculum/sft.jsonl --steps 60 --output runs/my-v2/sft
 
 # SFT 基线与 RL 必须分别评价
-python -m budget_agent.learning.cli evaluate --tasks data/curriculum/eval.jsonl --adapter runs/my-v2/sft/adapter --output runs/my-v2/sft-eval
+python -m coding_agent_rl.learning.cli evaluate --tasks data/curriculum/eval.jsonl --adapter runs/my-v2/sft/adapter --output runs/my-v2/sft-eval
 
 # 每个 group 4 条模型自己生成的轨迹，末端测试奖励驱动梯度更新
-python -m budget_agent.learning.cli train --tasks data/curriculum/train.jsonl --adapter runs/my-v2/sft/adapter --output runs/my-v2/grpo
+python -m coding_agent_rl.learning.cli train --tasks data/curriculum/train.jsonl --adapter runs/my-v2/sft/adapter --output runs/my-v2/grpo
 
-python -m budget_agent.learning.cli evaluate --tasks data/curriculum/eval.jsonl --adapter runs/my-v2/grpo/adapter --output runs/my-v2/grpo-eval
+python -m coding_agent_rl.learning.cli evaluate --tasks data/curriculum/eval.jsonl --adapter runs/my-v2/grpo/adapter --output runs/my-v2/grpo-eval
 ```
 
 默认配置在 `configs/train-smoke.toml`，三个阶段用同一个推理预算：每次上下文 1536 token、累计输入加输出 8192 token、最多 5 次动作、每次最多生成 192 token。实际计数使用模型 tokenizer，重复输入的历史也计费。训练时反向传播计算不属于推理 token 预算，不能据此比较训练总成本。不同模型的 tokenizer 计数也不是相同 FLOPs。

@@ -16,9 +16,9 @@ import json
 import random
 import time
 
-from budget_agent.budget import TokenCounter
-from budget_agent.context import ContextManager, ContextOverflow
-from budget_agent.schema import Event
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.context import ContextManager, ContextOverflow
+from coding_agent_rl.schema import Event
 
 
 def trajectory(seed: int = 0, steps: int = 30) -> list[Event]:

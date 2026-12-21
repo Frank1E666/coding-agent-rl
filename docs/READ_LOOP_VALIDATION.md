@@ -21,10 +21,10 @@
 下列真实模型命令只作为云端执行方案，不在用户电脑上执行：
 
 ```bash
-python -m budget_agent run --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --loop-policy off --output runs/new-loop-pair
-python -m budget_agent run --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --loop-policy recover --output runs/new-loop-pair
+python -m coding_agent_rl run --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --loop-policy off --output runs/new-loop-pair
+python -m coding_agent_rl run --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --loop-policy recover --output runs/new-loop-pair
 # 分别导出/独立评分两种设置后再比较；若混合在同一根，导出须指向各自运行目录。
-python -m budget_agent.paired --runs runs/new-loop-pair --factor loop_policy --baseline off --candidate recover --output runs/new-loop-pair/paired.json
+python -m coding_agent_rl.paired --runs runs/new-loop-pair --factor loop_policy --baseline off --candidate recover --output runs/new-loop-pair/paired.json
 ```
 
 该模型仅为保留的旧诊断配置，不代表推荐继续消耗云预算重复旧题。两种设置必须用**相同的新源码**运行，不能把旧版本 `off` 结果与新代码混成消融。比较器拒绝任务缺失、重复尝试、源码/模型/预算/其他策略差异；未独立评分的记录留在清单，不构成胜负。
@@ -33,7 +33,7 @@ python -m budget_agent.paired --runs runs/new-loop-pair --factor loop_policy --b
 
 ```bash
 python scripts/validate_read_loop.py --output runs/new-read-loop-software-check
-python -m budget_agent diagnose --input runs/cloud-v5-a4000-20261022-01 --output runs/new-historical-read-audit.json
+python -m coding_agent_rl diagnose --input runs/cloud-v5-a4000-20261022-01 --output runs/new-historical-read-audit.json
 python -m pytest -q
 ```
 

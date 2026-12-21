@@ -7,7 +7,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 POLICY=$ML/outputs/round1/sft/merged
 ADAPTER=$ML/outputs/round7/grpo/adapters/v26
 ROLL=$AGENT/work/round9               # rollout outputs (written by nobody)
@@ -34,7 +34,7 @@ grep -q test_timeout_seconds "$AGENT/swesmith/eval.jsonl" || { echo "manifests n
 PYTHONPATH="$CODE/src" "$PY" - "$AGENT/work/round7/grpo" <<'PYEOF'
 import json, sys
 from pathlib import Path
-from budget_agent.learning.grpo_core import HealthGuard, rollout_health
+from coding_agent_rl.learning.grpo_core import HealthGuard, rollout_health
 steps = sorted(p for p in Path(sys.argv[1]).glob("step-[0-9][0-9][0-9][0-9]") if p.is_dir())
 guard = HealthGuard(0.04, patience=2)
 stopped = None

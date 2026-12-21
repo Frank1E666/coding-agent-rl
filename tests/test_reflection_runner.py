@@ -5,11 +5,11 @@ import sys
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.environment import LocalEnvironment
-from budget_agent.models import ModelError, ScriptedModel
-from budget_agent.runner import run_task
-from budget_agent.schema import ModelResponse, RunConfig, Task
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.environment import LocalEnvironment
+from coding_agent_rl.models import ModelError, ScriptedModel
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import ModelResponse, RunConfig, Task
 
 
 PRIVATE_MARKER = "PRIVATE_VERIFIER_NOT_FOR_ACTOR_41c95"

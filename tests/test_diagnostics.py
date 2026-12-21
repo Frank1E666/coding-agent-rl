@@ -2,9 +2,9 @@ import json
 
 import pytest
 
-from budget_agent.diagnostics import analyze_trajectory, diagnose_run
-from budget_agent.context import MASKED_OBSERVATION
-from budget_agent.schema import Event
+from coding_agent_rl.diagnostics import analyze_trajectory, diagnose_run
+from coding_agent_rl.context import MASKED_OBSERVATION
+from coding_agent_rl.schema import Event
 
 
 def event(step, tool="read_file", *, output="1: value = 1", ok=True, revision="r1", content=None, **arguments):

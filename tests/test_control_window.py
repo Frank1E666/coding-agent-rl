@@ -13,8 +13,8 @@ SCRIPT = Path(__file__).resolve().parents[1] / "runs/iteration-20261102-14182-co
 ENTRY_EPOCH = 1793638629  # 16:57:09
 STOP_EPOCH = 1793638735   # 16:58:55
 HARNESS = ["-m", "swebench.harness.run_evaluation"]
-GOLD_VERIFIER = ["-m", "budget_agent", "swe-check-gold"]
-VERIFIER = ["-m", "budget_agent", "swe-check-controls"]
+GOLD_VERIFIER = ["-m", "coding_agent_rl", "swe-check-gold"]
+VERIFIER = ["-m", "coding_agent_rl", "swe-check-controls"]
 GOLD_REPORT = "logs/run_evaluation/controls-14182-replay-gold/gold/astropy__astropy-14182/report.json"
 
 
@@ -55,7 +55,7 @@ elif args[:2] == ["-m", "swebench.harness.run_evaluation"]:
             report.parent.mkdir(parents=True)
             report.write_text(json.dumps({"resolved": outcome == "pass"}))
         (root / "clock").write_text(os.environ["GOLD_END"])
-elif args[:2] == ["-m", "budget_agent"] and args[2] in ("swe-check-gold", "swe-check-controls"):
+elif args[:2] == ["-m", "coding_agent_rl"] and args[2] in ("swe-check-gold", "swe-check-controls"):
     # Stand in for the CLI's pass/fail result; its report rules are tested in test_swe_controls.
     report = Path(args[args.index("--gold-report") + 1])
     if not report.is_file() or not json.loads(report.read_bytes())["resolved"]:

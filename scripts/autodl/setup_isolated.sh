@@ -21,7 +21,7 @@ ln -sfn "$ENV_ROOT/env" "$ML/env"   # scripts refer to $ML/env
 
 # ML stack: the exact environment every round ran on. ML_LOCK= (empty) resolves the newest
 # vLLM instead; vLLM then pins torch/transformers and the training extras must accept those pins.
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 ML_LOCK=${ML_LOCK-$CODE/requirements-gpu-host.lock.txt}
 if [ -n "$ML_LOCK" ]; then
   "$ML/env/bin/pip" install -q -r "$ML_LOCK"
@@ -44,7 +44,7 @@ print("torch", torch.__version__, "cuda", torch.version.cuda, "gpu", torch.cuda.
 print("vllm", vllm.__version__, "transformers", transformers.__version__, "peft", peft.__version__)
 EOF
 
-# Code is unpacked by the caller into $AGENT/budget-agent and used via PYTHONPATH=src
+# Code is unpacked by the caller into $AGENT/coding-agent-rl and used via PYTHONPATH=src
 # (the harness needs only the standard library).
 chmod -R a+rX "$AGENT"
 chown -R nobody:nogroup "$AGENT/work"
@@ -54,11 +54,11 @@ echo "== setup done"
 # asks for 3.10; admission re-verifies every task on the interpreter actually
 # used), task repos and verifiers readable by `nobody`.
 if [ -f /opt/coding-agent/swesmith-src/instances.jsonl ] && [ ! -f /opt/coding-agent/swesmith/summary.json ]; then
-  "$AGENT/interp/py/bin/python" "$AGENT/budget-agent/scripts/build_swesmith_local.py" \
+  "$AGENT/interp/py/bin/python" "$AGENT/coding-agent-rl/scripts/build_swesmith_local.py" \
     --instances /opt/coding-agent/swesmith-src/instances.jsonl --repos /opt/coding-agent/swesmith-src \
     --venvs /opt/coding-agent/venvs --output /opt/coding-agent/swesmith \
-    --python "$AGENT_PY" --plugin "$AGENT/budget-agent/src/budget_agent/pytest_outcomes.py" \
-    --extras "$AGENT/budget-agent/configs/swesmith-extras.json" --workers 6
+    --python "$AGENT_PY" --plugin "$AGENT/coding-agent-rl/src/coding_agent_rl/pytest_outcomes.py" \
+    --extras "$AGENT/coding-agent-rl/configs/swesmith-extras.json" --workers 6
   chmod -R a+rX /opt/coding-agent/swesmith /opt/coding-agent/venvs
 fi
 

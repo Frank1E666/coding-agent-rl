@@ -59,7 +59,7 @@
 
 ```powershell
 .venv/Scripts/python.exe scripts/demo_feedback_control.py --output runs/my-feedback-control
-.venv/Scripts/python.exe -m budget_agent.paired --runs runs/my-feedback-control --factor reflection_policy --baseline evidence --candidate failure --output runs/my-feedback-control-pair.json
+.venv/Scripts/python.exe -m coding_agent_rl.paired --runs runs/my-feedback-control --factor reflection_policy --baseline evidence --candidate failure --output runs/my-feedback-control-pair.json
 ```
 
 真实运行只需在同一审核过的配置上分别设置 `--reflection-policy off/evidence/failure`；这不是新模型费用授权，也不代表现有SWE清单已经补齐可信的公开测试命令。

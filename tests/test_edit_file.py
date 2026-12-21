@@ -5,9 +5,9 @@ import sys
 
 import pytest
 
-from budget_agent.environment import DockerEnvironment, LocalEnvironment
-from budget_agent.models import parse_action
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import DockerEnvironment, LocalEnvironment
+from coding_agent_rl.models import parse_action
+from coding_agent_rl.schema import RunConfig, Task
 
 
 @pytest.fixture(params=["local", "docker"])

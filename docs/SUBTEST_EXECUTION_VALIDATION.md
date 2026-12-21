@@ -52,7 +52,7 @@ JUnit、源码指纹及 38 份证据文件哈希见 [cpu-validation.json](../run
 
 ```powershell
 .venv/Scripts/python.exe -m pytest -q tests/test_verifier_execution.py
-.venv/Scripts/python.exe -m budget_agent audit --input runs/iteration-20261028-01/cases --output runs/my-subtest-audit.json
+.venv/Scripts/python.exe -m coding_agent_rl audit --input runs/iteration-20261028-01/cases --output runs/my-subtest-audit.json
 ```
 
 使用新输出路径，保留原始证据。以上命令不运行模型或训练。

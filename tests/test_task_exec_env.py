@@ -1,8 +1,8 @@
 """Per-task interpreters and editable-only grading for real-repository tasks."""
 import sys
 
-from budget_agent.environment import LocalEnvironment
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import LocalEnvironment
+from coding_agent_rl.schema import RunConfig, Task
 
 
 def make_task(tmp_path, **metadata):

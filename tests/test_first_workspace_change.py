@@ -4,15 +4,15 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.diagnostics import analyze_trajectory, first_workspace_change
-from budget_agent.budget import TokenCounter
-from budget_agent.cli import main
-from budget_agent.models import ScriptedModel
-from budget_agent.paired import analyze_paired
-from budget_agent.report import generate_report, load_results
-from budget_agent.runner import run_task
-from budget_agent.schema import Event, RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.diagnostics import analyze_trajectory, first_workspace_change
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.cli import main
+from coding_agent_rl.models import ScriptedModel
+from coding_agent_rl.paired import analyze_paired
+from coding_agent_rl.report import generate_report, load_results
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import Event, RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 LIST = {"tool": "list_files"}

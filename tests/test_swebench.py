@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from budget_agent.swebench import attach_grades, evaluation_command, export_predictions, image_name, import_tasks
+from coding_agent_rl.swebench import attach_grades, evaluation_command, export_predictions, image_name, import_tasks
 
 
 def source():

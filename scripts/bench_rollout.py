@@ -42,7 +42,7 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=64)
     parser.add_argument("--workers", type=int, nargs="+", default=[8, 16, 32, 64])
     parser.add_argument("--output", type=Path, required=True, help="directory writable by the rollout user")
-    parser.add_argument("--launcher", default="/opt/coding-agent/budget-agent/scripts/autodl/run_pool.sh")
+    parser.add_argument("--launcher", default="/opt/coding-agent/coding-agent-rl/scripts/autodl/run_pool.sh")
     parser.add_argument("--server", default="http://127.0.0.1:18017")
     parser.add_argument("--model", default="teacher")
     args = parser.parse_args()

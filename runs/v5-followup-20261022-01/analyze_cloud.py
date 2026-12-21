@@ -127,7 +127,7 @@ def summarize(path: Path, source: Path, grading_root: Path) -> dict:
     diagnostic_source = "result.diagnostics" if diagnostic is not None else None
     if not is_mini and diagnostic is None and (directory / "trajectory.jsonl").is_file():
         sys.path.insert(0, str(ROOT / "src"))
-        from budget_agent.diagnostics import diagnose_run
+        from coding_agent_rl.diagnostics import diagnose_run
         diagnostic = diagnose_run(directory)
         diagnostic_source = "recomputed from local trajectory/calls with existing diagnose_run"
     internal = None

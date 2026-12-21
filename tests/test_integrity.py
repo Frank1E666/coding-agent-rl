@@ -1,4 +1,4 @@
-from budget_agent.integrity import patch_signals
+from coding_agent_rl.integrity import patch_signals
 
 
 def diff(path, *added, old="/dev/null"):
@@ -38,11 +38,11 @@ def test_test_file_edits_are_reported_once_per_file():
 
 def test_runner_records_signals_without_changing_the_grade(tmp_path):
     from pathlib import Path
-    from budget_agent.budget import TokenCounter
-    from budget_agent.models import ScriptedModel
-    from budget_agent.runner import run_task
-    from budget_agent.schema import RunConfig
-    from budget_agent.tasks import load_tasks
+    from coding_agent_rl.budget import TokenCounter
+    from coding_agent_rl.models import ScriptedModel
+    from coding_agent_rl.runner import run_task
+    from coding_agent_rl.schema import RunConfig
+    from coding_agent_rl.tasks import load_tasks
 
     root = Path(__file__).resolve().parents[1]
     task = load_tasks(root / "tasks/local.jsonl", task_ids=["slugify-digits"])[0]

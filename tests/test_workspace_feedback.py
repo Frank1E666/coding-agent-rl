@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.models import ScriptedModel
-from budget_agent.runner import SYSTEM, run_task, workspace_feedback
-from budget_agent.schema import Event, RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.models import ScriptedModel
+from coding_agent_rl.runner import SYSTEM, run_task, workspace_feedback
+from coding_agent_rl.schema import Event, RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 FEEDBACK = "Workspace feedback for "

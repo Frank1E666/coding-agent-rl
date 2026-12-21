@@ -11,10 +11,10 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from budget_agent.budget import TokenCounter
-from budget_agent.models import ScriptedModel
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.models import ScriptedModel
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig, Task
 
 ARCHIVE = ROOT / "runs/cloud-v5-a4000-20261022-01/mini-baseline/astropy__astropy-12907__mini-swe-textbased"
 TARGET = "astropy/modeling/separable.py"

@@ -1,5 +1,5 @@
 """The GRPO step driver: synchronous and pipelined (one-step off-policy) rollout schedules."""
-from budget_agent.learning.grpo_core import drive_steps
+from coding_agent_rl.learning.grpo_core import drive_steps
 
 
 def run(steps, pipeline, stop_after_launches=None):

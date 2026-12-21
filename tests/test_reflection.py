@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.reflection import ReflectionNote, evidence_note, reflection_messages, reflection_trigger
-from budget_agent.schema import Event
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.reflection import ReflectionNote, evidence_note, reflection_messages, reflection_trigger
+from coding_agent_rl.schema import Event
 
 
 def failed_event(tool="run", **changes):

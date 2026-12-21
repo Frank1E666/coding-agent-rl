@@ -1,8 +1,8 @@
-# Coding Agent · Repairing code under an inference budget
+# Coding Agent RL · Verifiable post-training for a code-repair agent
 
 The agent searches a Python repository, edits files, runs tests and submits a patch. An isolated grader applies the patch to a clean workspace. Evaluation, rejection-sampling fine-tuning (RFT) and GRPO share the same execution harness.
 
-[**Download the offline report and replay kit (308 KiB)**](https://github.com/Frank1E666/budget-agent/raw/refs/heads/main/docs/CodingAgent-replay.zip) · [Agent loop](src/budget_agent/runner.py) · [Raw results](docs/data/) · [中文](README.md)
+[**Download the offline report and replay kit (308 KiB)**](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip) · [Agent loop](src/coding_agent_rl/runner.py) · [Raw results](docs/data/) · [中文](README.md)
 
 Unzip and open `docs/coding-agent.html` in a browser. The interactive report is in Chinese. It includes eight inference budgets, patch audits and a 46-step training trace. Run `python -B scripts/build_evidence.py --check` with Python 3.11+ from the extracted directory to reproduce the report offline.
 
@@ -74,7 +74,7 @@ CPU only:
 ```bash
 python -m pip install -e ".[dev]"
 python -m pytest -q
-python -m budget_agent demo --output runs/demo   # scripted repairs on three bundled fixtures, 9 runs, HTML report
+python -m coding_agent_rl demo --output runs/demo   # scripted repairs on three bundled fixtures, 9 runs, HTML report
 ```
 
 Building the local SWE-smith tasks (CPU, needs access to Hugging Face and GitHub):
@@ -83,7 +83,7 @@ Building the local SWE-smith tasks (CPU, needs access to Hugging Face and GitHub
 python -m pip install -e ".[swesmith]"
 python scripts/select_swesmith_instances.py <SWE-smith shard dir> instances.jsonl selection.json
 python scripts/build_swesmith_local.py --instances instances.jsonl --repos <mirror clones> \
-  --venvs <venv dir> --output swesmith --plugin src/budget_agent/pytest_outcomes.py \
+  --venvs <venv dir> --output swesmith --plugin src/coding_agent_rl/pytest_outcomes.py \
   --extras configs/swesmith-extras.json
 ```
 
@@ -109,7 +109,7 @@ Every experiment has a protocol committed before it runs (question, setup, prima
 
 ## Repository
 
-- `src/budget_agent/`: the harness, grader, tasks, token accounting and the GRPO core (standard library only; torch and tokenizers are optional).
+- `src/coding_agent_rl/`: the harness, grader, tasks, token accounting and the GRPO core (standard library only; torch and tokenizers are optional).
 - `scripts/`: training (`grpo_harness.py`, `train_sft_lora.py`), evaluation pools, comparisons (`compare_pools.py`), analysis tools, and the GPU-host drivers in `scripts/autodl/`.
 - `docs/`: experiment records (`EXPERIMENT_*.md`), the technical report (`TECH_REPORT.md`), reproduction and development guides, and raw outputs in `docs/data/`. The documents are written in Chinese.
 - Engineering: 1,000+ tests (Linux and Windows, Python 3.11 and 3.13), ruff and mypy, a full-suite job with the GPU host's training stack on CPU (line plus branch coverage 90%, floor 89%), and lock files for the GPU host.

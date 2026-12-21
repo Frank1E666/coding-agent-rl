@@ -10,7 +10,7 @@ from .schema import TrainingConfig
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="budget-agent-learn")
+    parser = argparse.ArgumentParser(prog="coding-agent-rl-learn")
     sub = parser.add_subparsers(dest="command", required=True)
     curriculum = sub.add_parser("curriculum", help="Generate disjoint synthetic train/eval tasks")
     curriculum.add_argument("--output", type=Path, default=Path("data/curriculum"))

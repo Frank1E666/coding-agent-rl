@@ -5,10 +5,10 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent import report, runner, tasks
-from budget_agent.cli import main
-from budget_agent.models import ModelError
-from budget_agent.schema import ModelResponse, Task
+from coding_agent_rl import report, runner, tasks
+from coding_agent_rl.cli import main
+from coding_agent_rl.models import ModelError
+from coding_agent_rl.schema import ModelResponse, Task
 
 
 ROOT = Path(__file__).resolve().parents[1]

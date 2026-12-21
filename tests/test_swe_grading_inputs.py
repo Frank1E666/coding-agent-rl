@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from budget_agent.swebench import attach_grades
+from coding_agent_rl.swebench import attach_grades
 from test_swebench import write_official_report, write_run
 
 

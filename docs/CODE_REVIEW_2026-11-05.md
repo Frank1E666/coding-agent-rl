@@ -4,7 +4,7 @@
 
 ## 阅读范围
 
-- **逐行读过**：`src/budget_agent/` 下的 runner、context、budget、environment、models、hf_model、schema、tasks、verification、security、observations、loop_control、reflection、evaluation、openjudge_adapter、swebench、paired、oci_cache、diagnostics，以及 `learning/` 的全部 6 个文件。
+- **逐行读过**：`src/coding_agent_rl/` 下的 runner、context、budget、environment、models、hf_model、schema、tasks、verification、security、observations、loop_control、reflection、evaluation、openjudge_adapter、swebench、paired、oci_cache、diagnostics，以及 `learning/` 的全部 6 个文件。
 - **只看了结构**：report.py 和 cli.py（函数清单、参数入口），scripts/。
 - **测试**：只读了与本轮改动相关的部分，即 test_environment、test_security、test_edit_file、test_runner、test_budget、test_verifier_execution。
 - **测试结果**：基线 900 passed、13 skipped。本轮结束后 930 passed、13 skipped，外加 1 个 strict xfail（见 F2）。

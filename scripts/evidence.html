@@ -39,7 +39,7 @@ h1,h2{text-wrap:balance}
 </head>
 <body>
 <main>
-<header><div class="word"><b>&gt;_</b> Coding Agent</div><span>SWE-smith · 离线报告　<a href="https://github.com/Frank1E666/budget-agent" target="_blank" rel="noopener">GitHub ↗</a></span></header>
+<header><div class="word"><b>&gt;_</b> Coding Agent</div><span>SWE-smith · 离线报告　<a href="https://github.com/Frank1E666/coding-agent-rl" target="_blank" rel="noopener">GitHub ↗</a></span></header>
 <nav aria-label="研究问题"><button data-view="budget">01　推理预算</button><button data-view="audit">02　补丁复核</button><button data-view="train">03　训练效率</button></nav>
 <section id="budget">
 <div class="eyebrow">01 / INFERENCE</div>
@@ -116,7 +116,7 @@ const el=id=>document.getElementById(id), data=JSON.parse(el('archive').textCont
 const {pools,audit,training}=data;
 const pct=x=>(x*100).toFixed(2)+'%', num=x=>x.toLocaleString('en-US',{maximumFractionDigits:2}),
 sign=x=>(x>0?'+':'')+x.toFixed(2), esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
-const source=(file,name,line)=>'<a target="_blank" rel="noopener" href="https://github.com/Frank1E666/budget-agent/blob/'+data.revision+'/'+file+(line?'#L'+line:'')+'">'+esc(name)+' ↗</a>';
+const source=(file,name,line)=>'<a target="_blank" rel="noopener" href="https://github.com/Frank1E666/coding-agent-rl/blob/'+data.revision+'/'+file+(line?'#L'+line:'')+'">'+esc(name)+' ↗</a>';
 const table=(id,fields,rows)=>{el(id).innerHTML='<table><thead><tr>'+fields.map(f=>'<th>'+f+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table>'};
 const stat=(value,label)=>'<div><strong class="big">'+value+'</strong><small>'+label+'</small></div>';
 const bar=(x,style='')=>'<div class="bar '+style+'"><i style="width:'+Math.max(0,Math.min(100,x*100))+'%"></i></div>';

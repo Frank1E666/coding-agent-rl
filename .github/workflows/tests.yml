@@ -25,7 +25,7 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e ".[dev,tokens]"
       - run: python -m pytest -q
-      - run: python -m budget_agent demo --output runs/ci-smoke
+      - run: python -m coding_agent_rl demo --output runs/ci-smoke
       - name: Check out mini-SWE-agent v2.4.6
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         uses: actions/checkout@v4

@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.paired import analyze_paired
-from budget_agent.report import aggregate
+from coding_agent_rl.paired import analyze_paired
+from coding_agent_rl.report import aggregate
 
 
 def result(tmp_path, strategy, task="task1", **changes):
@@ -266,7 +266,7 @@ def test_pair_cannot_mix_execution_harnesses(tmp_path):
 
 
 def test_cli_writes_declared_loop_factor(tmp_path, monkeypatch):
-    from budget_agent.paired import main
+    from coding_agent_rl.paired import main
 
     runs = tmp_path / "runs"
     runs.mkdir()
