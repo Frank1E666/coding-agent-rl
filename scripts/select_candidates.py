@@ -8,12 +8,14 @@ Each pool is a ledger with one row per attempt: task_id, sample, split, status a
 patch_key (see coding_agent_rl.selection.patch_key) for the patch-based selectors. Verifier
 scores come from --scores, a JSONL of {pool, task_id, sample, score}. For every pool this prints
 the expected success of each selector, its paired difference to a uniform pick (single-sample
-pass@1) with a bootstrap interval over tasks, and pass@k. With scores it also prints the
-verifier's AUC and ECE over the pool's attempts.
+pass@1, or to --baseline) with a bootstrap interval over tasks, and pass@k. With patch keys it
+counts tasks without a non-empty patch and tasks where the vote ties; with scores it also prints
+the verifier's AUC and ECE over the pool's attempts.
 """
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import json
 from pathlib import Path
 
@@ -49,6 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("pools", nargs="+", help="NAME=path/to/attempts.jsonl")
     parser.add_argument("--selector", action="append", choices=sorted(SELECTORS), dest="selectors")
     parser.add_argument("--scores", type=Path, help="JSONL of {pool, task_id, sample, score}")
+    parser.add_argument("--baseline", default="uniform", choices=sorted(SELECTORS),
+                        help="selector the differences are paired against (default: a uniform pick)")
     parser.add_argument("--split", default="eval")
     parser.add_argument("--resamples", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=0)
@@ -57,8 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     for spec in args.pools:
         name, _, path = spec.partition("=")
         tasks = load_pool(Path(path), args.split, None if scores is None else scores[name])
-        report = {"pool": name, **evaluate(tasks, args.selectors or ["finished_first"],
+        report = {"pool": name, **evaluate(tasks, args.selectors or ["finished_first"], baseline=args.baseline,
                                            resamples=args.resamples, seed=args.seed)}
+        if all(c.patch_key is not None for t in tasks.values() for c in t):
+            votes = [sorted(Counter(c.patch_key for c in t if c.patch_key).values(), reverse=True) for t in tasks.values()]
+            report["patches"] = {"tasks_without_nonempty_patch": sum(not v for v in votes),
+                                 "tasks_with_tied_majority": sum(len(v) > 1 and v[0] == v[1] for v in votes),
+                                 "tasks_with_repeated_patch": sum(bool(v) and v[0] > 1 for v in votes)}
         if scores is not None:
             flat = [c for t in sorted(tasks) for c in tasks[t]]
             values = [c.score for c in flat if c.score is not None]
