@@ -66,11 +66,17 @@ def read_runs(pool: Path, max_output: int) -> dict[str, dict]:
 
 
 def compact_steps(trajectory: str, max_output: int) -> list[dict]:
+    """One entry per step. A line that is not valid JSON (a run cut off mid-write) becomes a
+    {"tool": "unreadable"} entry, so the record shows it instead of hiding it."""
     steps = []
     for line in trajectory.splitlines():
         if not line.strip():
             continue
-        event = json.loads(line)
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            steps.append({"tool": "unreadable", "args": "", "ok": False, "output": line[:max_output]})
+            continue
         action = dict(event.get("action") or {})
         tool = action.pop("tool", "invalid_action")
         arguments = json.dumps(action, ensure_ascii=False)

@@ -67,3 +67,10 @@ def test_cli_writes_records_and_ledgers_and_refuses_a_missing_trajectory(tmp_pat
     (pool / "runs" / "s01" / "t1__run1" / "trajectory.jsonl").unlink()
     with pytest.raises(ValueError, match="no trajectory"):
         extract_attempts.extract("r9", pool, {"t1": "", "t2": ""})
+
+
+def test_a_trajectory_cut_off_mid_write_is_kept_and_marked():
+    steps = extract_attempts.compact_steps(json.dumps({"action": {"tool": "run", "command": "ls"}, "ok": True,
+                                                       "output": "a"}) + "\n" + '{"action": {"tool": "re', 20)
+    assert steps == [{"tool": "run", "args": '{"command": "ls"}', "ok": True, "output": "a"},
+                     {"tool": "unreadable", "args": "", "ok": False, "output": '{"action": {"tool": "re'[:20]}]
