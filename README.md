@@ -1,6 +1,12 @@
 # Coding Agent RL · 代码修复智能体的可验证后训练
 
-给定一个有缺陷的 Python 仓库，Agent 搜索代码、编辑文件、运行测试并提交补丁。独立评分器在干净的工作区重新验证补丁。评测、拒绝采样微调（RFT）和 GRPO 共用这套执行环境。
+一个修复 Python 仓库缺陷的 coding agent，以及它的可验证后训练闭环。
+
+- Agent 搜索代码、编辑文件、运行测试并提交补丁；
+- 独立评分器在干净的工作区重新验证补丁；
+- 评测、拒绝采样微调（RFT）、GRPO 和候选挑选共用这套执行环境。
+
+全部实验在一张 A100 40GB 上完成，每个结论都按运行前冻结的判据检验。各模块与 mini-SWE-agent、SWE-agent、OpenHands、Agentless、R2E-Gym 和 DeepSWE、SkyRL 的源码逐项对照过，取舍和理由见[与开源 coding agent 的对照](docs/OPEN_SOURCE_COMPARISON.md)。
 
 [**下载交互演示与复现包（308 KiB）**](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip)　·　[代码入口](src/coding_agent_rl/runner.py)　·　[实验数据](docs/data/)　·　[技术复盘](docs/TECH_REPORT.md)　·　[English](README.en.md)
 
@@ -11,6 +17,7 @@
 - **修复能力**　从 SWE-smith 的 12 个 Python 仓库构建 288 道任务，留出 4 个仓库共 96 题。1.5B 学生模型经 RFT 后，pass@1 从 **0.26% 提高到 6.25%**。两轮 GRPO 相对各自基线均提高 **5.47 个百分点**。[训练结果](#结果)
 - **单卡训练效率**　在 A100 40GB 上，让下一批采样与当前批次的训练重叠。相同工作量下，GRPO 阶段从 **11,157 秒缩短至 9,755 秒（−12.57%）**，通过率达到预设的非劣标准。[同步与流水线对照](docs/EXPERIMENT_GRPO_ROUND8.md)
 - **评分可信度**　第八轮有 110 份补丁通过原测试。对照注入缺陷前的源码，发现其中 **33 份**仍有行为偏差，集中在 8 道题。[逐份复核记录](docs/data/round8/original_check.json)
+- **候选挑选**　每题采样 8 次时，按 agent 是否主动 `finish` 挑一份，期望成功率从 **14.58% 提到 21.15%**。OpenHands 的 `AgentFinishedCritic` 用的是同一个信号。Agentless 式的补丁多数投票在 1.5B 学生上反而更差：**17.36%**，比 finish 规则低 3.78 个百分点，区间 [−7.49, −0.70]。原因是 8 个补丁大多互不相同，投票没有共识可用。[第十三轮](docs/EXPERIMENT_SELECTION_ROUND13.md)
 
 ## 一道题需要生成全部 8 份补丁吗？
 
@@ -79,6 +86,18 @@ flowchart LR
     R --> M
     M -->|热加载，约 0.7 秒| V
 ```
+
+## 与开源 coding agent 的对照
+
+| 模块 | 本项目 | 开源的做法 |
+|---|---|---|
+| Agent 循环 | 约 12 个 JSON 工具，每条命令单独起进程，按 tokenizer 精确计数的上下文预算 | mini-SWE-agent 只用 bash；R2E-Gym 和 DeepSWE 用 4 个工具；OpenHands 用终端加编辑器 |
+| 执行环境 | 不用 Docker，每个仓库一个 venv，命令以 `nobody` 运行并设资源上限 | SWE-smith 每仓库一个镜像；SWE-MiniSandbox 用 chroot，存储约为 Docker 的 5% |
+| 奖励 | F2P 和 P2P 全过才给分，超时记失败；对照原始源码和隐藏行为检查量化弱修复 | DeepSWE 同样是二值奖励；OpenAI 审计发现 SWE-bench Verified 的难题里 59.4% 测试有缺陷 |
+| 候选挑选 | finish 规则、补丁投票、学习的验证器（第十三轮） | OpenHands 的 critic、Agentless 的投票、SWE-RM 等免执行验证器 |
+| RL | GRPO：clip-higher、TIS、token 级聚合、一步流水线、前缀打包、失稳检测；LOO 优势和 compact filtering 可选 | DeepSWE 的 GRPO++、SkyRL 的可插拔优势估计和损失 |
+
+逐模块的源码出处、数字和取舍见 [OPEN_SOURCE_COMPARISON.md](docs/OPEN_SOURCE_COMPARISON.md)。
 
 ## 技术要点
 
@@ -165,6 +184,7 @@ python scripts/grpo_harness.py --base-model <模型> --tasks swesmith/train.json
 ## 文档
 
 - **[技术复盘：从评测 harness 到 RL 环境](docs/TECH_REPORT.md)**（先读这篇）
+- [与开源 coding agent 的逐模块对照](docs/OPEN_SOURCE_COMPARISON.md)
 - [复现指南](docs/REPRODUCE.md)：硬件、费用、部署和每一轮的命令
 - [变更记录](CHANGELOG.md)：按版本整理的主要变化
 - [开发与实验流程](docs/DEVELOPMENT.md)：本地检查、CI、代码约定，以及每一轮实验从协议到结果的流程
@@ -181,8 +201,9 @@ python scripts/grpo_harness.py --base-model <模型> --tasks swesmith/train.json
   - [第八轮：流水线 GRPO（rollout 与训练重叠）](docs/EXPERIMENT_GRPO_ROUND8.md)
   - [第九轮：失稳检测保留的 adapter（第七轮的 v26）](docs/EXPERIMENT_GRPO_ROUND9.md)
   - [第十轮：在新题上继续训练第八轮的策略](docs/EXPERIMENT_GRPO_ROUND10.md)
-  - [第十一轮：换种子重复第八轮](docs/EXPERIMENT_GRPO_ROUND11.md)（已冻结，未运行）
-  - [第十二轮：3B 学生，同样的 SFT 和 GRPO 流程](docs/EXPERIMENT_GRPO_ROUND12.md)（已冻结，未运行）
+  - [第十一轮：换种子重复第八轮](docs/EXPERIMENT_GRPO_ROUND11.md)（已冻结，待运行）
+  - [第十二轮：3B 学生，同样的 SFT 和 GRPO 流程](docs/EXPERIMENT_GRPO_ROUND12.md)（已冻结，2026-12-21 开始运行）
+  - [第十三轮：按补丁内容和学习的验证器挑选候选](docs/EXPERIMENT_SELECTION_ROUND13.md)
   - [离线分析：用 agent 自己的主动结束挑选尝试](docs/ANALYSIS_FINISH_SELECTOR.md)
   - [rollout 吞吐基准](docs/BENCH_ROLLOUT_2026-11-06.md)、[前缀打包](docs/PREFIX_PACKING.md)
 - [代码审查与修复（2026-11-05）](docs/CODE_REVIEW_2026-11-05.md)、[项目历史](docs/HISTORY.md)、[SWE-bench 协议](docs/EXPERIMENT_PROTOCOL.md)、[训练说明](docs/TRAINING.md)
