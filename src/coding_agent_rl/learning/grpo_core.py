@@ -186,26 +186,42 @@ class HealthGuard:
         return self.tripped
 
 
-def group_advantages(rewards: list[float], *, scale_by_std: bool = True, eps: float = 1e-6) -> list[float] | None:
+def group_advantages(rewards: list[float], *, scale_by_std: bool = True, baseline: str = "mean",
+                     eps: float = 1e-6) -> list[float] | None:
     """Group-relative advantages; None when every reward is equal (no learning signal).
 
-    scale_by_std=True is GRPO; False keeps only centering (Dr. GRPO), which
-    avoids up-weighting groups whose rewards barely differ.
+    baseline="mean" subtracts the group mean (GRPO). baseline="loo" subtracts the mean of the
+    other attempts only (RLOO, the leave-one-out estimator DeepSWE uses), which equals the
+    mean-centred advantage times n/(n-1): with a fixed group size it only rescales the step.
+    scale_by_std=True divides by the group's standard deviation (GRPO); False keeps only the
+    centring (Dr. GRPO), which avoids up-weighting groups whose rewards barely differ.
     """
-    if len(rewards) < 2:
+    if baseline not in ("mean", "loo"):
+        raise ValueError("baseline must be mean or loo")
+    n = len(rewards)
+    if n < 2:
         return None
-    mean = sum(rewards) / len(rewards)
-    std = math.sqrt(sum((r - mean) ** 2 for r in rewards) / len(rewards))
+    mean = sum(rewards) / n
+    std = math.sqrt(sum((r - mean) ** 2 for r in rewards) / n)
     if std < eps:
         return None
-    return [(r - mean) / (std if scale_by_std else 1.0) for r in rewards]
+    total = sum(rewards)
+    centred = [r - (total - r) / (n - 1) if baseline == "loo" else r - mean for r in rewards]
+    return [value / (std if scale_by_std else 1.0) for value in centred]
 
 
-def build_groups(attempts: list[dict], *, scale_by_std: bool = True) -> tuple[list[dict], dict]:
+def build_groups(attempts: list[dict], *, scale_by_std: bool = True, baseline: str = "mean",
+                 masked_statuses: frozenset[str] = frozenset()) -> tuple[list[dict], dict]:
     """Keep per-task groups with a learning signal (dynamic-sampling filter).
 
-    Each attempt row needs task_id, resolved (bool or None) and result_path.
-    Returns kept attempts with an `advantage` field, plus counts for logging.
+    Each attempt row needs task_id, resolved (bool or None) and result_path; status is read when
+    masked_statuses is set. Returns kept attempts with an `advantage` field, plus counts for logging.
+
+    masked_statuses implements DeepSWE's compact filtering: attempts that ended with one of these
+    statuses (for example max_steps) stay in their group's baseline with their reward, but are not
+    trained on, so a truncated attempt is neither rewarded for an accidental pass nor penalised for
+    running out of room. The default keeps them as failures, which this project chose because an
+    unpenalised cut-off makes stalling cheaper than failing.
     """
     by_task: dict[str, list[dict]] = {}
     ungraded = 0
@@ -216,16 +232,20 @@ def build_groups(attempts: list[dict], *, scale_by_std: bool = True) -> tuple[li
         by_task.setdefault(row["task_id"], []).append(row)
     kept: list[dict] = []
     stats = {"tasks": len(by_task), "ungraded_attempts": ungraded, "all_solved": 0, "all_failed": 0,
-             "kept_groups": 0, "kept_attempts": 0}
+             "kept_groups": 0, "kept_attempts": 0, "masked_attempts": 0}
     for rows in by_task.values():
         rewards = [float(bool(row["resolved"])) for row in rows]
-        advantages = group_advantages(rewards, scale_by_std=scale_by_std)
+        advantages = group_advantages(rewards, scale_by_std=scale_by_std, baseline=baseline)
         if advantages is None:
             stats["all_solved" if rewards[0] else "all_failed"] += 1
             continue
         stats["kept_groups"] += 1
-        stats["kept_attempts"] += len(rows)
-        kept.extend({**row, "advantage": advantage} for row, advantage in zip(rows, advantages, strict=True))
+        for row, advantage in zip(rows, advantages, strict=True):
+            if row.get("status") in masked_statuses:
+                stats["masked_attempts"] += 1
+                continue
+            stats["kept_attempts"] += 1
+            kept.append({**row, "advantage": advantage})
     return kept, stats
 
 

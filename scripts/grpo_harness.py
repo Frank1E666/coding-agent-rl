@@ -205,6 +205,11 @@ def main() -> int:
     parser.add_argument("--clip-high", type=float, default=0.28)
     parser.add_argument("--tis-cap", type=float, default=2.0)
     parser.add_argument("--no-std-scale", action="store_true", help="Dr. GRPO centering only")
+    parser.add_argument("--baseline", choices=["mean", "loo"], default="mean",
+                        help="group mean (GRPO) or leave-one-out mean of the other attempts (RLOO)")
+    parser.add_argument("--mask-status", action="append", default=[], metavar="STATUS",
+                        help="compact filtering: keep attempts ending with STATUS (e.g. max_steps) in the "
+                             "baseline but do not train on them; repeatable")
     parser.add_argument("--loss-agg", choices=["token", "sequence"], default="token")
     parser.add_argument("--minibatches", type=int, default=1, help="optimizer steps per rollout batch")
     parser.add_argument("--max-minutes", type=float, help="start no new step after this much wall time")
@@ -298,7 +303,8 @@ def main() -> int:
 
     def train(step: int, rollout: dict, behaviour: int, in_use: int | None) -> None:
         attempts = rollout["attempts"]
-        kept, groups = build_groups(attempts, scale_by_std=not args.no_std_scale)
+        kept, groups = build_groups(attempts, scale_by_std=not args.no_std_scale, baseline=args.baseline,
+                                    masked_statuses=frozenset(args.mask_status))
         graded = [a for a in attempts if a["resolved"] is not None]
         record = {"step": step, "behaviour_policy": behaviour, "attempts": len(attempts), "graded": len(graded),
                   "pass_rate": sum(bool(a["resolved"]) for a in graded) / max(1, len(graded)), **groups,
