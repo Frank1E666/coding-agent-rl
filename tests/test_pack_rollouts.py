@@ -15,6 +15,7 @@ def load(name):
     spec = importlib.util.spec_from_file_location(name, ROOT / f"scripts/{name}.py")
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module   # worker processes find pack() by its module name
     spec.loader.exec_module(module)
     return module
 
@@ -172,7 +173,7 @@ def test_tarfile_does_not_keep_every_header_while_packing(tmp_path, monkeypatch)
     monkeypatch.setattr(tarfile.TarFile, "addfile", counting_addfile)
     monkeypatch.setattr(tarfile.TarFile, "next", counting_next)
     before = snapshot(pool / "runs")
-    assert pack_rollouts.main([str(pool)]) == 0
+    pack_rollouts.pack(pool)   # in this process, where the counters live
     assert len(sizes) > 400 and max(sizes) <= 8
     with tarfile.open(pool / "runs.tar.gz") as archive:
         archive.extractall(tmp_path / "restored", filter="tar")

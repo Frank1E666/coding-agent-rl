@@ -24,13 +24,15 @@ from 192 MiB to 95 MiB), which matters in a 2 GiB container packing pools of hal
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import hashlib
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import shutil
+import sys
 import tarfile
 
 ARCHIVE = "runs.tar.gz"
@@ -197,6 +199,18 @@ def resume(pool: Path) -> dict:
     return {**finish(pool, written), "resumed": True}
 
 
+def make_executor(jobs: int) -> Executor:
+    """Processes where fork exists, threads elsewhere.
+
+    Hashing and zlib release the GIL, but the per-file tar work does not: with eight threads the
+    packer used about 1.3 cores of a 10-core host on evaluation pools of half a million small
+    files. Forked workers share nothing but the pool path.
+    """
+    if sys.platform.startswith("linux"):
+        return ProcessPoolExecutor(max_workers=jobs, mp_context=multiprocessing.get_context("fork"))
+    return ThreadPoolExecutor(max_workers=jobs)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("roots", nargs="+", type=Path, help="pools, or directories to search for pools")
@@ -213,10 +227,10 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(str(pool) for pool in pools))
         return 0
     failed = 0
-    # Threads: hashing and zlib compression release the GIL, and the rest is file I/O.
-    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as executor:
-        futures = {pool: executor.submit(pack, pool, args.compresslevel, args.min_free_gb) for pool in pools}
-        for pool, future in futures.items():
+    with make_executor(max(1, args.jobs)) as executor:
+        futures = {executor.submit(pack, pool, args.compresslevel, args.min_free_gb): pool for pool in pools}
+        for future in as_completed(futures):   # report each pool as it finishes, not in submission order
+            pool = futures[future]
             try:
                 record = future.result()
             except Exception as error:  # noqa: BLE001 (report every pool, keep the others)
