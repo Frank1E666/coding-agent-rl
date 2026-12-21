@@ -84,7 +84,7 @@ sha256:e88e9763f943ec1834f992a4b51e0f24500486803e8bc534e5767af9ea65f6ce
 
 ```bash
 cd /home/featurize/work/budget-agent
-PYTHONPATH=src python -m budget_agent run \
+PYTHONPATH=src python -m coding_agent_rl run \
   --config configs/smoke.toml \
   --task slugify-digits \
   --environment docker \

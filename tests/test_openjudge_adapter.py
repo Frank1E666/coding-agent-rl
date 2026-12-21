@@ -9,7 +9,7 @@ from openjudge.graders.base_grader import BaseGrader
 from openjudge.graders.schema import GraderError, GraderScore
 from openjudge.runner.aggregator.weighted_sum_aggregator import WeightedSumAggregator
 
-from budget_agent.openjudge_adapter import RunContractGrader, evaluate_openjudge
+from coding_agent_rl.openjudge_adapter import RunContractGrader, evaluate_openjudge
 from test_evaluation import complete_result
 
 

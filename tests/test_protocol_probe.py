@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from budget_agent.schema import RunConfig
+from coding_agent_rl.schema import RunConfig
 
 
 SPEC = importlib.util.spec_from_file_location("protocol_probe", Path(__file__).parents[1] / "scripts/probe_history_format.py")
@@ -173,7 +173,7 @@ def test_default_does_not_start_model(monkeypatch, capsys):
 
 
 def test_run_saves_plan_first_and_reuses_one_offline_model(tmp_path, monkeypatch):
-    import budget_agent.hf_model
+    import coding_agent_rl.hf_model
 
     config = RunConfig(provider="transformers", strategy="recent", environment="docker",
                        model="test/model", model_revision="a" * 40)
@@ -196,7 +196,7 @@ def test_run_saves_plan_first_and_reuses_one_offline_model(tmp_path, monkeypatch
 
     monkeypatch.setattr(probe, "load_config", lambda args: config)
     monkeypatch.setattr(probe, "load_tasks", lambda *args, **kwargs: [task])
-    monkeypatch.setattr(budget_agent.hf_model, "TransformersModel", model_factory)
+    monkeypatch.setattr(coding_agent_rl.hf_model, "TransformersModel", model_factory)
     monkeypatch.setattr(probe, "run_task", run)
     monkeypatch.setenv("HF_HUB_OFFLINE", "0")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "0")

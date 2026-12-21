@@ -119,10 +119,10 @@ budget-aware 在系统提示中增加真实的剩余累计 token、步数、工�
 
 | 范围 | 指纹 / SHA256 |
 |---|---|
-| 预定内部配对的 `src/budget_agent` | `e9642259b3f1e5d18db9cd75a3780b1dfdaa8012eb3baa6e1c4e8f4ee597f0a5` |
-| 适应性 recent/mask 的 `src/budget_agent` | `209a8cff1285870eb9456fdb1db5f38c1e02ef73a987b82ab53ffe1961a4ca4f` |
-| 适应性 direct/budget-aware 的云端 `src/budget_agent` | `d3ca73f7db6c7ecd49832e1c04d9d87fa08b73092b7dd1189a19d83fe98a4528` |
-| 摘要后预算提示刷新修复后的最终本地 `src/budget_agent`，仅 CPU 检查 | `1faa1c77c69d824ec94d072bc3a3e2f0959dc18879ea544ca13b3d68bfa70af1` |
+| 预定内部配对的 `src/coding_agent_rl` | `e9642259b3f1e5d18db9cd75a3780b1dfdaa8012eb3baa6e1c4e8f4ee597f0a5` |
+| 适应性 recent/mask 的 `src/coding_agent_rl` | `209a8cff1285870eb9456fdb1db5f38c1e02ef73a987b82ab53ffe1961a4ca4f` |
+| 适应性 direct/budget-aware 的云端 `src/coding_agent_rl` | `d3ca73f7db6c7ecd49832e1c04d9d87fa08b73092b7dd1189a19d83fe98a4528` |
+| 摘要后预算提示刷新修复后的最终本地 `src/coding_agent_rl`，仅 CPU 检查 | `1faa1c77c69d824ec94d072bc3a3e2f0959dc18879ea544ca13b3d68bfa70af1` |
 | 预定 4B 配置 | `a9ccc1828f54d584e0a400ff276b5d02e75765ee8e7bf03feafd20f064f6c883` |
 | mask 配置 | `a7e158201600bd04fbbc7cdcc4b4992fd47062011b087bf8dc799799fa210e6e` |
 | 任务清单 | `0e7104adbdf85bfe4f3c81c5e56a7ff8ff2884480804e5e73245b70573dc0e0c` |

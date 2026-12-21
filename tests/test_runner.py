@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.environment import LocalEnvironment
-from budget_agent.models import ModelError
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.environment import LocalEnvironment
+from coding_agent_rl.models import ModelError
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,7 +67,7 @@ def test_provider_failure_is_unknown_usage(tmp_path, monkeypatch):
         def complete(self, *args, **kwargs):
             raise ModelError("Provider transport/JSON failure (UnicodeDecodeError); usage unknown; no retry")
 
-    monkeypatch.setattr("budget_agent.runner.OpenAICompatibleModel", BrokenModel)
+    monkeypatch.setattr("coding_agent_rl.runner.OpenAICompatibleModel", BrokenModel)
     task = load_tasks(ROOT / "tasks/local.jsonl")[0]
     result = run_task(task, RunConfig(provider="openai-compatible", allow_local_execution=True), tmp_path)
     assert result["status"] == "model_error"
@@ -86,7 +86,7 @@ def test_programming_errors_surface_after_environment_cleanup(tmp_path, monkeypa
         raise TypeError("programmer error")
 
     if failure_stage == "model":
-        monkeypatch.setattr("budget_agent.runner.ScriptedModel.complete", broken)
+        monkeypatch.setattr("coding_agent_rl.runner.ScriptedModel.complete", broken)
     elif failure_stage == "environment":
         monkeypatch.setattr(LocalEnvironment, "execute", broken)
     else:
@@ -103,7 +103,7 @@ def test_environment_io_failure_is_persisted(tmp_path, monkeypatch):
     def unavailable(*args):
         raise OSError("environment unavailable")
 
-    monkeypatch.setattr("budget_agent.runner.create_environment", unavailable)
+    monkeypatch.setattr("coding_agent_rl.runner.create_environment", unavailable)
     task = load_tasks(ROOT / "tasks/local.jsonl")[0]
     result = run_task(task, RunConfig(), tmp_path)
     assert result["status"] == "environment_error"
@@ -112,7 +112,7 @@ def test_environment_io_failure_is_persisted(tmp_path, monkeypatch):
 
 
 def test_malformed_action_is_an_observation_and_agent_can_continue(tmp_path, monkeypatch):
-    monkeypatch.setattr("budget_agent.runner.smoke_actions", lambda task: [
+    monkeypatch.setattr("coding_agent_rl.runner.smoke_actions", lambda task: [
         {"tool": "read_file", "path": "slugify.py", "start_line": None},
         {"tool": "finish"},
     ])
@@ -137,7 +137,7 @@ def test_interrupted_request_is_persisted_with_unknown_usage(tmp_path, monkeypat
         def complete(self, *args, **kwargs):
             raise KeyboardInterrupt
 
-    monkeypatch.setattr("budget_agent.runner.OpenAICompatibleModel", InterruptedModel)
+    monkeypatch.setattr("coding_agent_rl.runner.OpenAICompatibleModel", InterruptedModel)
     task = load_tasks(ROOT / "tasks/local.jsonl")[0]
     result = run_task(task, RunConfig(provider="openai-compatible", allow_local_execution=True), tmp_path)
     assert result["status"] == "interrupted"
@@ -149,8 +149,8 @@ def test_interrupted_request_is_persisted_with_unknown_usage(tmp_path, monkeypat
 
 @pytest.mark.parametrize("minimum, expected_calls", [(128, 1), (1, 2)])
 def test_action_floor_stops_short_tail_without_model_call(tmp_path, monkeypatch, minimum, expected_calls):
-    from budget_agent.budget import TokenCounter
-    from budget_agent.models import ScriptedModel
+    from coding_agent_rl.budget import TokenCounter
+    from coding_agent_rl.models import ScriptedModel
 
     class FixedInputCounter(TokenCounter):
         def messages(self, messages):
@@ -172,8 +172,8 @@ def test_action_floor_stops_short_tail_without_model_call(tmp_path, monkeypatch,
 
 
 def test_scripted_edit_recovery_keeps_failure_and_independent_grade(tmp_path):
-    from budget_agent.budget import TokenCounter
-    from budget_agent.models import ScriptedModel
+    from coding_agent_rl.budget import TokenCounter
+    from coding_agent_rl.models import ScriptedModel
 
     actions = [
         {"tool": "list_files", "path": ".", "limit": 1},
@@ -199,8 +199,8 @@ def test_scripted_edit_recovery_keeps_failure_and_independent_grade(tmp_path):
 
 def test_shared_transformers_model_resets_seed_and_keeps_attempts_independent(tmp_path, monkeypatch):
     from dataclasses import replace
-    from budget_agent.budget import TokenCounter
-    from budget_agent.schema import ModelResponse, Task
+    from coding_agent_rl.budget import TokenCounter
+    from coding_agent_rl.schema import ModelResponse, Task
 
     class Environment:
         provenance = {"kind": "test"}
@@ -228,7 +228,7 @@ def test_shared_transformers_model_resets_seed_and_keeps_attempts_independent(tm
             return ModelResponse(text, self.counter.messages(messages), self.counter.count(text),
                                  "tokenizer_exact", self.name)
 
-    monkeypatch.setattr("budget_agent.runner.create_environment", lambda *args: Environment())
+    monkeypatch.setattr("coding_agent_rl.runner.create_environment", lambda *args: Environment())
     model = Model()
     task = Task("test", "Fix the issue.", "dev")
     config = RunConfig(provider="transformers", model="model", model_revision="a" * 40,
@@ -260,7 +260,7 @@ def test_workspace_is_fingerprinted_only_after_actions_that_can_write(tmp_path, 
             truth.append(LocalEnvironment.revision(self))  # uncounted ground truth
             return outcome
 
-    monkeypatch.setattr("budget_agent.runner.create_environment",
+    monkeypatch.setattr("coding_agent_rl.runner.create_environment",
                         lambda task, config, run_dir: CountingEnvironment(task, config, run_dir))
     result = run_task(task, RunConfig(max_output_tokens=1536), tmp_path)
     events = [json.loads(line) for line in Path(result["result_path"]).with_name("trajectory.jsonl").read_text().splitlines()]

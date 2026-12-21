@@ -12,7 +12,7 @@ torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 peft = pytest.importorskip("peft")
 
-from budget_agent.learning.grpo_core import Turn  # noqa: E402
+from coding_agent_rl.learning.grpo_core import Turn  # noqa: E402
 
 SPEC = importlib.util.spec_from_file_location("grpo_harness", Path(__file__).parents[1] / "scripts/grpo_harness.py")
 harness = importlib.util.module_from_spec(SPEC)

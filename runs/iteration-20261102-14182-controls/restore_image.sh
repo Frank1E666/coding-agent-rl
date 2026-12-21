@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd -P)
 spec="$here/14182-spec.json"
 export PYTHONPATH="$here/../../src"
 
-members=$("$python" -m budget_agent swe-cache-files --spec "$spec" \
+members=$("$python" -m coding_agent_rl swe-cache-files --spec "$spec" \
     --manifest "$here/platform-manifest.json" --layout "$layout")
 # Bind the names containerd will install as well as the content digests.
 cmp "$here/cache-index.json" "$layout/index.json" >&2

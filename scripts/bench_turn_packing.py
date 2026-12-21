@@ -26,8 +26,8 @@ import re
 
 from transformers import AutoTokenizer
 
-from budget_agent.learning.grpo_core import chain_layout, extract_turns, pack_turns
-from budget_agent.models import token_digest
+from coding_agent_rl.learning.grpo_core import chain_layout, extract_turns, pack_turns
+from coding_agent_rl.models import token_digest
 
 
 RELABEL = re.compile(r"stale: observed at an older revision; revalidate before relying on it|current revision")

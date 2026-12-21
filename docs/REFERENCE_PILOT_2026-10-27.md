@@ -38,12 +38,12 @@
 以下命令只在**另行授权后的云端**执行，输出目录均须新建。阶段门槛由执行者审核现有原始记录，计划 JSON 不会自动启动或审批这两条命令：
 
 ```bash
-python -m budget_agent run --config configs/reference-qwen38-max.toml --tasks tasks/local.jsonl --task slugify-digits --context-tokens 8192 --total-tokens 8000 --max-output-tokens 1024 --max-steps 8 --output runs/reference-protocol-NEW
+python -m coding_agent_rl run --config configs/reference-qwen38-max.toml --tasks tasks/local.jsonl --task slugify-digits --context-tokens 8192 --total-tokens 8000 --max-output-tokens 1024 --max-steps 8 --output runs/reference-protocol-NEW
 # 仅在协议修复通过后执行：
-python -m budget_agent run --config configs/reference-qwen38-max.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --output runs/reference-swe-NEW
-python -m budget_agent swe-export --input runs/reference-swe-NEW --output runs/reference-swe-NEW/predictions.jsonl
+python -m coding_agent_rl run --config configs/reference-qwen38-max.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --output runs/reference-swe-NEW
+python -m coding_agent_rl swe-export --input runs/reference-swe-NEW --output runs/reference-swe-NEW/predictions.jsonl
 # 先打印评分计划；核对独立评分环境后再显式追加 --execute：
-python -m budget_agent swe-evaluate --predictions runs/reference-swe-NEW/predictions.jsonl --run-id reference-swe-NEW --max-workers 1 --instance-ids astropy__astropy-12907
+python -m coding_agent_rl swe-evaluate --predictions runs/reference-swe-NEW/predictions.jsonl --run-id reference-swe-NEW --max-workers 1 --instance-ids astropy__astropy-12907
 ```
 
 评分完成后按现有 swe-attach 合同核验 patch.diff；空补丁需要 aggregate summary 和 export manifest，不能报成测试通过。保存所有原始用量、失败、模型名称与镜像实际 ID，不覆盖旧实验。新主机先运行官方正确/错误补丁评分对照；标准补丁与隐藏测试不得进入 Agent 工作区。

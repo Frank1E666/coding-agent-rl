@@ -3,12 +3,12 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.environment import LocalEnvironment
-from budget_agent.models import ScriptedModel
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.environment import LocalEnvironment
+from coding_agent_rl.models import ScriptedModel
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]

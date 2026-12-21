@@ -21,14 +21,14 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from budget_agent.budget import Budget, BudgetExceeded
-from budget_agent.cli import load_config
-from budget_agent.environment import EnvironmentError, create_environment
-from budget_agent.evaluation import evidence_kind
-from budget_agent.models import ModelError
-from budget_agent.runner import source_fingerprint
-from budget_agent.swebench import export_predictions
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import Budget, BudgetExceeded
+from coding_agent_rl.cli import load_config
+from coding_agent_rl.environment import EnvironmentError, create_environment
+from coding_agent_rl.evaluation import evidence_kind
+from coding_agent_rl.models import ModelError
+from coding_agent_rl.runner import source_fingerprint
+from coding_agent_rl.swebench import export_predictions
+from coding_agent_rl.tasks import load_tasks
 
 UPSTREAM_VERSION = "2.4.6"
 UPSTREAM_SHA = "a83fcae82d2a08f0ee0c688f9d137b3566c097f8"
@@ -192,7 +192,7 @@ class IsolatedBashEnvironment:
 
     def serialize(self) -> dict:
         return {"info": {"environment_provenance": self.environment.provenance,
-                         "environment_adapter": "budget_agent.environment.DockerEnvironment",
+                         "environment_adapter": "coding_agent_rl.environment.DockerEnvironment",
                          "shell": "bash -lc", "network": "none"}}
 
 
@@ -300,7 +300,7 @@ def main(argv=None) -> int:
     if output.exists():
         raise ValueError("Use a fresh output directory; existing attempts are never overwritten")
     upstream = load_upstream(args.upstream_repo)
-    from budget_agent.hf_model import TransformersModel
+    from coding_agent_rl.hf_model import TransformersModel
     output.mkdir(parents=True, exist_ok=False)
     _json(output / "plan.json", plan)
     backend = TransformersModel(config)

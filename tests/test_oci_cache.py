@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from budget_agent.cli import main
+from coding_agent_rl.cli import main
 
 
 @pytest.fixture
@@ -64,7 +64,7 @@ def test_cache_lists_only_required_relative_tar_members(cache, capsys):
 
 def test_member_file_uses_tar_line_endings(cache):
     layout, members = cache
-    raw = subprocess.check_output([sys.executable, "-m", "budget_agent", "swe-cache-files",
+    raw = subprocess.check_output([sys.executable, "-m", "coding_agent_rl", "swe-cache-files",
                                    "--layout", str(layout), "--spec", str(layout.parent / "spec.json"),
                                    "--manifest", str(layout.parent / "manifest.json")])
     expected = ["", "oci-layout", "index.json", *members.values()]

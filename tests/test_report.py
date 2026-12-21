@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.report import aggregate, generate_report
+from coding_agent_rl.report import aggregate, generate_report
 
 
 def row(**changes):
@@ -21,9 +21,9 @@ def test_unknown_cost_and_scripted_not_statistical():
 
 
 def test_legacy_cpu_result_keeps_its_grade_but_cannot_claim_model_evidence(tmp_path):
-    from budget_agent.evaluation import evaluate_run
-    from budget_agent.paired import analyze_paired
-    from budget_agent.report import load_results
+    from coding_agent_rl.evaluation import evaluate_run
+    from coding_agent_rl.paired import analyze_paired
+    from coding_agent_rl.report import load_results
 
     legacy = row(provider="transformers", evidence_kind="model_run",
                  model_metadata={"test_double": True, "inference": False},
@@ -235,7 +235,7 @@ def test_legacy_behavior_counts_are_unavailable_without_reading_trajectories(tmp
     {"status": "pending_official_evaluation"},
 ])
 def test_aggregate_html_and_paired_share_verifier_interpretation(tmp_path, change):
-    from budget_agent.paired import analyze_paired
+    from coding_agent_rl.paired import analyze_paired
 
     run = tmp_path / "candidate"
     run.mkdir()
@@ -258,7 +258,7 @@ def test_aggregate_html_and_paired_share_verifier_interpretation(tmp_path, chang
     {"successful": True, "tests_run": 0, "skipped": 0},
     {"successful": True, "tests_run": 2, "skipped": 2}])
 def test_legacy_incomplete_fixture_grade_stays_ungraded_without_rewriting_evidence(tmp_path, verdict):
-    from budget_agent.paired import analyze_paired
+    from coding_agent_rl.paired import analyze_paired
 
     run = tmp_path / "run"
     run.mkdir()
@@ -289,7 +289,7 @@ def test_legacy_incomplete_fixture_grade_stays_ungraded_without_rewriting_eviden
     {"status": "official_swebench", "resolved": False},
 ])
 def test_completed_failures_and_explicit_patch_rejection_still_count(evaluation):
-    from budget_agent.report import verified_outcome
+    from coding_agent_rl.report import verified_outcome
 
     record = row(resolved=False, evaluation=evaluation)
     if evaluation["status"] == "official_swebench":

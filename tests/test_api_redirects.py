@@ -6,14 +6,14 @@ import threading
 
 import pytest
 
-from budget_agent.cli import main
-from budget_agent.models import ModelError, OpenAICompatibleModel
-from budget_agent.schema import RunConfig
+from coding_agent_rl.cli import main
+from coding_agent_rl.models import ModelError, OpenAICompatibleModel
+from coding_agent_rl.schema import RunConfig
 
 
 @pytest.fixture
 def endpoints(monkeypatch):
-    monkeypatch.setenv("BUDGET_AGENT_TEST_KEY", "dummy-redirect-key")
+    monkeypatch.setenv("CODING_AGENT_TEST_KEY", "dummy-redirect-key")
     monkeypatch.setenv("no_proxy", "127.0.0.1,localhost")
 
     class Handler(BaseHTTPRequestHandler):
@@ -53,7 +53,7 @@ def endpoints(monkeypatch):
 
 
 def api_model(origin):
-    return OpenAICompatibleModel(RunConfig(model="http-fixture", api_key_env="BUDGET_AGENT_TEST_KEY",
+    return OpenAICompatibleModel(RunConfig(model="http-fixture", api_key_env="CODING_AGENT_TEST_KEY",
         base_url=f"http://127.0.0.1:{origin.server_port}/v1"))
 
 
@@ -98,7 +98,7 @@ def test_redirect_stops_batch_and_preserves_unknown_usage(endpoints, tmp_path):
     root = Path(__file__).resolve().parents[1]
     output = tmp_path / "runs"
     code = main(["compare", "--provider", "openai-compatible", "--model", "http-fixture",
-        "--base-url", f"http://127.0.0.1:{origin.server_port}/v1", "--api-key-env", "BUDGET_AGENT_TEST_KEY",
+        "--base-url", f"http://127.0.0.1:{origin.server_port}/v1", "--api-key-env", "CODING_AGENT_TEST_KEY",
         "--tasks", str(root / "tasks/local.jsonl"), "--task", "slugify-digits",
         "--strategies", "recent", "mask", "--repeat", "2", "--environment", "local",
         "--allow-local-execution", "--output", str(output)])

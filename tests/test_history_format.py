@@ -4,13 +4,13 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.cli import build_parser, load_config
-from budget_agent.context import ContextManager, ContextOverflow
-from budget_agent.hf_model import HFTokenCounter
-from budget_agent.runner import run_task
-from budget_agent.schema import Event, ModelResponse, RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.cli import build_parser, load_config
+from coding_agent_rl.context import ContextManager, ContextOverflow
+from coding_agent_rl.hf_model import HFTokenCounter
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import Event, ModelResponse, RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 STRATEGIES = ["full", "recent", "mask", "mask-read", "summary", "structured"]

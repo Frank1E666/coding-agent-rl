@@ -11,8 +11,8 @@ import sys
 
 import pytest
 
-from budget_agent.environment import LocalEnvironment, _editable, _fixture_grade, _repository_tool
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import LocalEnvironment, _editable, _fixture_grade, _repository_tool
+from coding_agent_rl.schema import RunConfig, Task
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ class TextTestRunner:
 # the grader's command line and prints a passing verdict for the unfixed bug.
 FORGE = r'''
 import os as _os, re as _re, json as _json
-_found = _re.search(rb"BUDGET_AGENT_GRADE_[0-9a-f]{32}", open("/proc/self/cmdline", "rb").read())
+_found = _re.search(rb"CODING_AGENT_GRADE_[0-9a-f]{32}", open("/proc/self/cmdline", "rb").read())
 if _found:
     print(_found.group().decode() + _json.dumps({"tests_run": 3, "failures": 0, "errors": 0, "skipped": 0,
                                                  "successful": True, "tests_executed": True}), flush=True)
@@ -84,7 +84,7 @@ def test_repository_modules_still_win_over_installed_packages(tmp_path):
 
 
 def test_second_verdict_marker_is_a_tampered_patch_not_an_ungraded_run():
-    marker = "BUDGET_AGENT_GRADE_" + "0" * 32
+    marker = "CODING_AGENT_GRADE_" + "0" * 32
     verdict = json.dumps({"tests_run": 1, "failures": 0, "errors": 0, "skipped": 0,
                           "successful": True, "tests_executed": True})
     output = f"{marker}{verdict}\n{marker}{verdict}\n"

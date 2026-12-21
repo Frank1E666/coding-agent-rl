@@ -31,7 +31,7 @@ class RestoreImageTest(unittest.TestCase):
         self.python = self.root / "validator"
         self.python.write_text("""#!/bin/sh
 if [ "$1" = "-c" ]; then exec python3 "$@"; fi
-[ "$1 $2 $3 $4 $6 $8" = "-m budget_agent swe-cache-files --spec --manifest --layout" ] || exit 31
+[ "$1 $2 $3 $4 $6 $8" = "-m coding_agent_rl swe-cache-files --spec --manifest --layout" ] || exit 31
 [ -f "$9/$MEMBER" ] || exit 2
 printf '%s\\n' oci-layout index.json "$MEMBER"
 """)

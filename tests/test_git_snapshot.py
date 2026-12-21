@@ -10,7 +10,7 @@ import sys
 
 import pytest
 
-from budget_agent.environment import DockerEnvironment, _process
+from coding_agent_rl.environment import DockerEnvironment, _process
 
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is required")

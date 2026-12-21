@@ -1,7 +1,8 @@
 """Pytest plugin that writes one exact outcome per collected node ID.
 
-Loaded with `-p budget_agent.pytest_outcomes` and BUDGET_AGENT_OUTCOMES=<path>.
-It imports nothing from budget_agent, so test environments only need this file
+Loaded with `-p coding_agent_rl.pytest_outcomes` and BUDGET_AGENT_OUTCOMES=<path>. The variable
+keeps the project's earlier name because built task environments already set it.
+It imports nothing from coding_agent_rl, so test environments only need this file
 on PYTHONPATH. Log parsing is avoided: node IDs come from pytest itself.
 """
 import json

@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from budget_agent.learning.grpo_core import (Turn, aggregate, build_groups, chain_layout, extract_turns,
+from coding_agent_rl.learning.grpo_core import (Turn, aggregate, build_groups, chain_layout, extract_turns,
                                              group_advantages, minibatch_indices, pack_turns, step_tasks,
                                              subsample_turns, token_policy_loss)
 

@@ -1,6 +1,6 @@
 import sys
 
-from budget_agent.environment import OUTPUT_CAPTURE_BYTES, _process
+from coding_agent_rl.environment import OUTPUT_CAPTURE_BYTES, _process
 
 
 def test_long_output_keeps_the_failure_summary_at_the_end(tmp_path):
@@ -23,8 +23,8 @@ def test_short_output_is_returned_whole(tmp_path):
 def test_verbose_verifier_keeps_its_verdict_line(tmp_path):
     # The verdict is printed last. Head-only capture dropped it once the
     # verifier's own output passed the limit, turning a pass into grading_error.
-    from budget_agent.environment import LocalEnvironment
-    from budget_agent.schema import RunConfig, Task
+    from coding_agent_rl.environment import LocalEnvironment
+    from coding_agent_rl.schema import RunConfig, Task
 
     repo = tmp_path / "repo"
     repo.mkdir()

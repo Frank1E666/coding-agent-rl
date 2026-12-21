@@ -7,7 +7,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 POLICY=${POLICY:-$ML/outputs/round1/sft/merged}
 ROLL=$AGENT/work/grpo-pilot          # rollout outputs (written by nobody)
 OUT=$ML/outputs/grpo-pilot           # adapters, metrics (root)

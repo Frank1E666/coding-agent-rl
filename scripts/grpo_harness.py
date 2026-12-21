@@ -54,11 +54,11 @@ from peft import LoraConfig, PeftModel, get_peft_model
 from torch.utils.checkpoint import checkpoint
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from budget_agent.learning.grpo_core import (HealthGuard, Turn, aggregate, build_groups, chain_layout, drive_steps,
+from coding_agent_rl.learning.grpo_core import (HealthGuard, Turn, aggregate, build_groups, chain_layout, drive_steps,
                                              extract_turns, minibatch_indices, pack_turns, rollout_health, step_tasks,
                                              subsample_turns, token_policy_loss)
-from budget_agent.models import token_digest
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.models import token_digest
+from coding_agent_rl.tasks import load_tasks
 
 
 def post(url: str, payload: dict) -> None:
@@ -193,7 +193,7 @@ def main() -> int:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True, help="root-owned training outputs")
     parser.add_argument("--rollouts", type=Path, required=True, help="directory writable by the rollout user")
-    parser.add_argument("--pool-launcher", default="/opt/coding-agent/budget-agent/scripts/autodl/run_pool.sh")
+    parser.add_argument("--pool-launcher", default="/opt/coding-agent/coding-agent-rl/scripts/autodl/run_pool.sh")
     parser.add_argument("--server", default="http://127.0.0.1:18017")
     parser.add_argument("--steps", type=int, default=20)
     parser.add_argument("--tasks-per-step", type=int, default=16)

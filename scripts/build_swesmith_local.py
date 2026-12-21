@@ -9,7 +9,7 @@ For each selected instance (see the SWE-smith dataset), this script:
   3. admits the instance only if every FAIL_TO_PASS test passes on both clean
      runs, at least one fails with the bug, outcomes repeat exactly, and the
      package imports from the tree under test,
-  4. writes a budget-agent task manifest: the bug-applied repository is the
+  4. writes a coding-agent-rl task manifest: the bug-applied repository is the
      starting state and a private verifier re-runs the admitted tests.
 
 Pass-to-pass tests that do not pass on clean and bug trees in this
@@ -31,6 +31,8 @@ import tempfile
 import time
 from typing import Any
 
+# The module name and its BUDGET_AGENT_OUTCOMES variable predate the rename to coding-agent-rl. Every
+# task environment built so far has the plugin installed under this name, so both stay.
 PLUGIN_MODULE = "budget_agent_pytest_outcomes"
 PROTECTED_NAMES = {"conftest.py", "setup.py", "noxfile.py", "tasks.py"}
 

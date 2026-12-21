@@ -11,9 +11,9 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 
-from budget_agent.cli import load_config
-from budget_agent.runner import run_task, source_fingerprint
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.cli import load_config
+from coding_agent_rl.runner import run_task, source_fingerprint
+from coding_agent_rl.tasks import load_tasks
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +79,7 @@ def run_probe(config_path: Path, tasks_path: Path, task_id: str, output: Path, *
     # This run uses prepared assets only. Missing weights must fail, not download.
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
-    from budget_agent.hf_model import TransformersModel
+    from coding_agent_rl.hf_model import TransformersModel
     model = TransformersModel(config)
     records, first_condition = [], None
     for reserve in RESERVES:

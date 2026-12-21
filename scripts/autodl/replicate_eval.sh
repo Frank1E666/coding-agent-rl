@@ -8,7 +8,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 POLICY=$ML/outputs/round1/sft/merged
 ADAPTER=$ML/outputs/round2/grpo/adapters/v12
 EVAL=$AGENT/swesmith/eval.round1.jsonl   # the manifest rounds 1 and 2 used (no per-task limits)

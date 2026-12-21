@@ -64,7 +64,7 @@ python scripts/replay_read_memory.py --runs runs/cloud-v5-a4000-20261022-01 --ou
 云端命令示例（此轮不执行）：
 
 ```bash
-python -m budget_agent compare --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --strategies mask mask-read --read-memory-tokens 1024 --loop-policy off --output runs/new-model-memory-pair
+python -m coding_agent_rl compare --config configs/cloud-v5-qwen3-mask.toml --tasks tasks/swebench-pilot.jsonl --strategies mask mask-read --read-memory-tokens 1024 --loop-policy off --output runs/new-model-memory-pair
 ```
 
 上述模型是保留的旧诊断配置，不表示应该继续重复旧题。真实结果必须包含非空补丁、独立评分、所有失败、token/耗时，以及没有改善或代价过高的情况。还应增加更大近期窗口的简单对照，区分收益来自保留选择还是单纯更多可见源码。

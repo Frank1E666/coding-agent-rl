@@ -33,7 +33,7 @@ import argparse, json, os, sys
 from pathlib import Path
 sys.path.insert(0, {src!r})
 from transformers import AutoTokenizer
-from budget_agent.models import token_digest
+from coding_agent_rl.models import token_digest
 parser = argparse.ArgumentParser()
 for name in ("--config", "--tasks", "--split", "--samples", "--workers", "--output"):
     parser.add_argument(name)

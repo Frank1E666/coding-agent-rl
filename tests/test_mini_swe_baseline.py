@@ -16,11 +16,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.models import ModelError
-from budget_agent.report import condition_key
-from budget_agent.schema import ModelResponse, RunConfig, Task
-from budget_agent.swebench import export_predictions
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.models import ModelError
+from coding_agent_rl.report import condition_key
+from coding_agent_rl.schema import ModelResponse, RunConfig, Task
+from coding_agent_rl.swebench import export_predictions
 
 SPEC = importlib.util.spec_from_file_location(
     "mini_baseline_test_target", Path(__file__).parents[1] / "scripts/run_mini_swe_baseline.py")
@@ -265,7 +265,7 @@ def real_upstream(tmp_path, monkeypatch):
     assert loaded.Agent.__module__ == "minisweagent.agents.default"
     assert loaded.parse_actions.__module__ == "minisweagent.models.utils.actions_text"
     yield loaded
-    assert not {"torch", "transformers", "peft", "accelerate", "budget_agent.hf_model"}.intersection(sys.modules)
+    assert not {"torch", "transformers", "peft", "accelerate", "coding_agent_rl.hf_model"}.intersection(sys.modules)
 
 
 class ScriptedCPUBackend(BackendDouble):

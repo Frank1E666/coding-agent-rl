@@ -4,6 +4,9 @@
 
 ## 未发布
 
+**更名**：
+- 按用户要求，项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
+
 **工程**：
 - `pack_rollouts.py` 不再让 tarfile 记住写过和读过的每个文件头，打包一个池子的峰值内存减半（合成的 98,000 个文件：192 MiB → 95 MiB）。无卡模式的容器只有 2 GiB 内存，8 路并行打包几个约 50 万文件的评测池时曾因此耗尽内存（PR #100）。
 

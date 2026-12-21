@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent import environment
-from budget_agent.schema import RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl import environment
+from coding_agent_rl.schema import RunConfig
+from coding_agent_rl.tasks import load_tasks
 
 
 @pytest.fixture

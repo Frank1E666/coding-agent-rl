@@ -5,10 +5,10 @@ import sys
 
 import pytest
 
-from budget_agent.budget import Budget
-from budget_agent.context import ContextManager
-from budget_agent.hf_model import HFTokenCounter, TransformersModel
-from budget_agent.schema import Event, RunConfig
+from coding_agent_rl.budget import Budget
+from coding_agent_rl.context import ContextManager
+from coding_agent_rl.hf_model import HFTokenCounter, TransformersModel
+from coding_agent_rl.schema import Event, RunConfig
 
 
 REVISION = "a" * 40

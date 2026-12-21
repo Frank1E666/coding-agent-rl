@@ -6,12 +6,12 @@ import textwrap
 
 import pytest
 
-from budget_agent.environment import EnvironmentError, _verification_command, _verified
-from budget_agent.evaluation import evaluate_run
-from budget_agent.learning.rollout import sample_episode
-from budget_agent.learning.schema import TrainingConfig
-from budget_agent.report import verified_outcome
-from budget_agent.schema import Task
+from coding_agent_rl.environment import EnvironmentError, _verification_command, _verified
+from coding_agent_rl.evaluation import evaluate_run
+from coding_agent_rl.learning.rollout import sample_episode
+from coding_agent_rl.learning.schema import TrainingConfig
+from coding_agent_rl.report import verified_outcome
+from coding_agent_rl.schema import Task
 from test_evaluation import complete_result
 from test_learning_rollout import TokenPolicy
 

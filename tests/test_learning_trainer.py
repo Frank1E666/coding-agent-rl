@@ -4,8 +4,8 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from budget_agent.learning.schema import Episode, PolicySample, TrainingConfig
-from budget_agent.learning.trainer import clipped_objective, grpo_update, sft_examples
+from coding_agent_rl.learning.schema import Episode, PolicySample, TrainingConfig
+from coding_agent_rl.learning.trainer import clipped_objective, grpo_update, sft_examples
 
 
 class TwoActionPolicy:

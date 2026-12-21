@@ -2,10 +2,10 @@ import json
 
 import pytest
 
-from budget_agent.environment import EnvironmentError
-from budget_agent.learning.rollout import initial_messages, sample_episode
-from budget_agent.learning.schema import PolicySample, TrainingConfig
-from budget_agent.schema import Task
+from coding_agent_rl.environment import EnvironmentError
+from coding_agent_rl.learning.rollout import initial_messages, sample_episode
+from coding_agent_rl.learning.schema import PolicySample, TrainingConfig
+from coding_agent_rl.schema import Task
 
 
 class TokenPolicy:
@@ -57,7 +57,7 @@ def task():
 
 
 def install_environment(monkeypatch, env):
-    monkeypatch.setattr("budget_agent.learning.rollout.create_environment", lambda *args: env)
+    monkeypatch.setattr("coding_agent_rl.learning.rollout.create_environment", lambda *args: env)
 
 
 def test_multiturn_episode_preserves_each_prompt_and_reward(tmp_path, monkeypatch, task):
@@ -150,7 +150,7 @@ def test_real_grader_only_completed_tests_create_training_episode(tmp_path, mode
     (repo / "solution.py").write_text("VALUE = 0\n", encoding="utf-8")
     verifier = tmp_path / "verifier.py"
     verifier.write_text(
-        "import missing_budget_agent_verifier_dependency\n" if mode == "missing_dependency" else
+        "import missing_coding_agent_rl_verifier_dependency\n" if mode == "missing_dependency" else
         "import unittest\nfrom solution import VALUE\n"
         "class Tests(unittest.TestCase):\n"
         "    def test_value(self): self.assertEqual(VALUE, 1)\n", encoding="utf-8")

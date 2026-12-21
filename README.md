@@ -1,8 +1,8 @@
-# Coding Agent · 在有限预算内修复代码
+# Coding Agent RL · 代码修复智能体的可验证后训练
 
 给定一个有缺陷的 Python 仓库，Agent 搜索代码、编辑文件、运行测试并提交补丁。独立评分器在干净的工作区重新验证补丁。评测、拒绝采样微调（RFT）和 GRPO 共用这套执行环境。
 
-[**下载交互演示与复现包（308 KiB）**](https://github.com/Frank1E666/budget-agent/raw/refs/heads/main/docs/CodingAgent-replay.zip)　·　[代码入口](src/budget_agent/runner.py)　·　[实验数据](docs/data/)　·　[技术复盘](docs/TECH_REPORT.md)　·　[English](README.en.md)
+[**下载交互演示与复现包（308 KiB）**](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip)　·　[代码入口](src/coding_agent_rl/runner.py)　·　[实验数据](docs/data/)　·　[技术复盘](docs/TECH_REPORT.md)　·　[English](README.en.md)
 
 > 解压后双击 `docs/coding-agent.html`。可切换 8 档预算、检查误判样本、回看 46 步训练曲线。演示无需安装依赖、配置密钥或连接 GPU。
 
@@ -93,7 +93,7 @@ flowchart LR
   - SFT 只在需要预测训练 token 的位置算 logits，16k 样本的显存从约 34 GiB 降到 11.8 GiB，数学上等价。
 - **单卡共置的 GRPO。** vLLM 占 45% 显存，训练进程用其余显存。每步保存 LoRA 并热加载，服务不重启。支持 token 级聚合、clip-higher、TIS 和 minibatch PPO。
 - **为训练效率设计上下文。** 同一段前缀既决定推理时的前缀缓存命中，也决定训练时能否打包。前缀打包在 CPU 上验证了与逐 turn 前向等价，第五轮起用于 GPU 训练；`revision_labels = fixed` 让历史在窗口滑动之前只追加不改写。数据见 [PREFIX_PACKING.md](docs/PREFIX_PACKING.md)。
-- **轨迹可以换一种上下文写法重放。** 记录下来的尝试可以按另一种标注方式重建每一条请求（`budget_agent.learning.rerender`），先在原模式下逐条复现记录的请求才放行：第一轮的 658 条 SFT 样本全部一致。这样换上下文格式不需要重新 rollout。
+- **轨迹可以换一种上下文写法重放。** 记录下来的尝试可以按另一种标注方式重建每一条请求（`coding_agent_rl.learning.rerender`），先在原模式下逐条复现记录的请求才放行：第一轮的 658 条 SFT 样本全部一致。这样换上下文格式不需要重新 rollout。
 - **可复核的结论。**
   - 协议先提交再运行，按题做配对 bootstrap，另外报告剔除可疑样本后的结果。
   - 偏差和事故都写进实验记录，例如试跑里一个变量覆盖的 bug、一次以为已停止的后台任务覆盖了服务器文件。
@@ -102,7 +102,7 @@ flowchart LR
 
 ### 离线复现报告
 
-下载[交互演示与复现包](https://github.com/Frank1E666/budget-agent/raw/refs/heads/main/docs/CodingAgent-replay.zip)并完整解压，打开 `docs/coding-agent.html`。在解压目录或仓库根目录执行以下命令，可用 32 份归档输入重新计算并核对报告及结果 JSON。需要 Python 3.11 或更高版本，仅使用标准库。
+下载[交互演示与复现包](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip)并完整解压，打开 `docs/coding-agent.html`。在解压目录或仓库根目录执行以下命令，可用 32 份归档输入重新计算并核对报告及结果 JSON。需要 Python 3.11 或更高版本，仅使用标准库。
 
 ```bash
 python -B scripts/build_evidence.py --check
@@ -122,7 +122,7 @@ python -B scripts/build_evidence.py --check
 ```bash
 python -m pip install -e ".[dev]"
 python -m pytest -q
-python -m budget_agent demo --output runs/demo   # 脚本化修复，9 次运行，附 HTML 报告
+python -m coding_agent_rl demo --output runs/demo   # 脚本化修复，9 次运行，附 HTML 报告
 ```
 
 构建 SWE-smith 本地任务（只需 CPU，需要访问 HF 和 GitHub）：
@@ -131,7 +131,7 @@ python -m budget_agent demo --output runs/demo   # 脚本化修复，9 次运行
 python -m pip install -e ".[swesmith]"
 python scripts/select_swesmith_instances.py <SWE-smith 分片目录> instances.jsonl selection.json
 python scripts/build_swesmith_local.py --instances instances.jsonl --repos <镜像克隆目录> \
-  --venvs <venv 目录> --output swesmith --plugin src/budget_agent/pytest_outcomes.py \
+  --venvs <venv 目录> --output swesmith --plugin src/coding_agent_rl/pytest_outcomes.py \
   --extras configs/swesmith-extras.json
 ```
 

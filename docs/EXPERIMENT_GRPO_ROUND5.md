@@ -24,7 +24,7 @@
 - **标注方式**由第四轮的冻结规则决定，不由本轮选择：
   - 第四轮区间下界 ≥ −2.0 个百分点：本轮所有 rollout 和评测都用 `revision_labels = fixed`；
   - 否则都用 `relabel`。
-- 部署的代码是合入本协议后的 `main`。与第四轮运行的 `a3b46f8` 相比，agent harness（`src/budget_agent`）的改动只有类型标注、对无效配置给出明确报错，以及 `zip` 的长度检查，对有效的运行没有行为变化。GRPO 脚本新增了 `--rollout-set`（把标注方式传给每一步的 rollout）和参数记录（`args.json`）。
+- 部署的代码是合入本协议后的 `main`。与第四轮运行的 `a3b46f8` 相比，agent harness（`src/coding_agent_rl`）的改动只有类型标注、对无效配置给出明确报错，以及 `zip` 的长度检查，对有效的运行没有行为变化。GRPO 脚本新增了 `--rollout-set`（把标注方式传给每一步的 rollout）和参数记录（`args.json`）。
 
 ## 评测
 

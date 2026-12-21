@@ -37,7 +37,7 @@ min_action_output_tokens = 128
 
 @pytest.fixture
 def execution(inputs, monkeypatch):
-    import budget_agent.hf_model
+    import coding_agent_rl.hf_model
     config, tasks, task_id, output = inputs
     created, calls = [], []
     state = {"changes": {}, "raise": None, "mutate_config": False}
@@ -70,7 +70,7 @@ def execution(inputs, monkeypatch):
         return result
 
     monkeypatch.setattr(probe, "_require_cloud_cuda", lambda: None)
-    monkeypatch.setattr(budget_agent.hf_model, "TransformersModel", factory)
+    monkeypatch.setattr(coding_agent_rl.hf_model, "TransformersModel", factory)
     monkeypatch.setattr(probe, "run_task", run)
     monkeypatch.setenv("HF_HUB_OFFLINE", "0")
     monkeypatch.setenv("TRANSFORMERS_OFFLINE", "0")

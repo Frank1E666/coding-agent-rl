@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.paired import analyze_paired
-from budget_agent.report import aggregate, generate_report
+from coding_agent_rl.paired import analyze_paired
+from coding_agent_rl.report import aggregate, generate_report
 
 
 def saved_run(tmp_path, strategy):

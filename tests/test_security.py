@@ -4,8 +4,8 @@ import sys
 
 import pytest
 
-from budget_agent.environment import DockerEnvironment, LocalEnvironment, _process
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.environment import DockerEnvironment, LocalEnvironment, _process
+from coding_agent_rl.schema import RunConfig, Task
 
 
 @pytest.fixture
@@ -36,7 +36,7 @@ def test_restricted_run_is_denied_before_any_process(task, tmp_path, monkeypatch
     def unexpected_process(*args, **kwargs):
         raise AssertionError("A denied command started a process")
 
-    monkeypatch.setattr("budget_agent.environment._process", unexpected_process)
+    monkeypatch.setattr("coding_agent_rl.environment._process", unexpected_process)
     before = (env.workspace / "tests/test_public.py").read_bytes()
     result = env.execute({"tool": "run", "command": command})
     assert result["ok"] is False

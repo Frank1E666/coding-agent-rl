@@ -1,7 +1,7 @@
 import pytest
 
-from budget_agent.budget import Budget, BudgetExceeded, TokenCounter
-from budget_agent.schema import ModelResponse, RunConfig
+from coding_agent_rl.budget import Budget, BudgetExceeded, TokenCounter
+from coding_agent_rl.schema import ModelResponse, RunConfig
 
 
 def config(**kwargs):

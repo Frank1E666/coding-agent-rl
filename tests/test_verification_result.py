@@ -2,7 +2,7 @@
 import io
 import unittest
 
-from budget_agent.verification import VerificationResult
+from coding_agent_rl.verification import VerificationResult
 
 
 def run(*cases):

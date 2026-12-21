@@ -11,9 +11,9 @@ from tokenizers.models import WordLevel
 from tokenizers.pre_tokenizers import WhitespaceSplit
 from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
-from budget_agent.context import ContextOverflow
-from budget_agent.learning.policy import HFPolicy
-from budget_agent.learning.schema import PolicySample
+from coding_agent_rl.context import ContextOverflow
+from coding_agent_rl.learning.policy import HFPolicy
+from coding_agent_rl.learning.schema import PolicySample
 
 
 @pytest.fixture

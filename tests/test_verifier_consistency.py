@@ -4,10 +4,10 @@ import json
 
 import pytest
 
-from budget_agent.cli import main
-from budget_agent.evaluation import evaluate_run
-from budget_agent.paired import analyze_paired
-from budget_agent.report import aggregate, generate_report, verified_outcome
+from coding_agent_rl.cli import main
+from coding_agent_rl.evaluation import evaluate_run
+from coding_agent_rl.paired import analyze_paired
+from coding_agent_rl.report import aggregate, generate_report, verified_outcome
 from test_evaluation import complete_result
 from test_report import row
 

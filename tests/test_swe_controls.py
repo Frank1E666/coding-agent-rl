@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.cli import main
-from budget_agent.swebench import check_controls
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.cli import main
+from coding_agent_rl.swebench import check_controls
+from coding_agent_rl.tasks import load_tasks
 
 
 TASK = "owner__repo-1234"

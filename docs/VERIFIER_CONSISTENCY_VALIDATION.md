@@ -52,7 +52,7 @@
 可在已有轻量环境复核保存的合成样本，用新路径输出：
 
 ```powershell
-.venv/Scripts/python.exe -m budget_agent audit --input runs/iteration-20261027-07/cases --output runs/my-verifier-audit.json
+.venv/Scripts/python.exe -m coding_agent_rl audit --input runs/iteration-20261027-07/cases --output runs/my-verifier-audit.json
 .venv/Scripts/python.exe -m pytest -q tests/test_verifier_consistency.py
 ```
 

@@ -10,7 +10,7 @@ sample that trains only its final reply. Summary and reflection calls are
 never trained.
 
 --revision-labels relabel|fixed rebuilds every request in that revision-label mode
-instead of using the recorded inputs (budget_agent.learning.rerender): the run is
+instead of using the recorded inputs (coding_agent_rl.learning.rerender): the run is
 first rebuilt in its own mode and must reproduce the recorded requests exactly. The
 replies stay the recorded ones, so this re-renders the same trajectories in another
 context format without new rollouts.
@@ -26,7 +26,7 @@ import random
 def agent_calls(run_dir: Path, labels: str = "recorded") -> list[dict]:
     calls = [json.loads(line) for line in (run_dir / "calls.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
     if labels != "recorded":
-        from budget_agent.learning.rerender import rerender_requests
+        from coding_agent_rl.learning.rerender import rerender_requests
         calls = [{**call, "messages": messages}
                  for call, messages in zip(calls, rerender_requests(run_dir, labels), strict=True)]
     return [call for call in calls if call.get("purpose") == "agent" and call.get("response") is not None]

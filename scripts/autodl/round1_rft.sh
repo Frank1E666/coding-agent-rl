@@ -5,7 +5,7 @@
 set -euo pipefail
 ML=/root/autodl-tmp/coding-agent-rl
 AGENT=/opt/coding-agent
-CODE=$AGENT/budget-agent
+CODE=$AGENT/coding-agent-rl
 TASKS=$AGENT/swesmith
 ROLL=$AGENT/work/round1          # rollout outputs (written by nobody)
 OUT=$ML/outputs/round1           # training outputs (root)

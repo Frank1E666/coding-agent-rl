@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from budget_agent.learning import cli
+from coding_agent_rl.learning import cli
 
 
 def test_curriculum_writes_disjoint_splits_and_reports_them(tmp_path, capsys):

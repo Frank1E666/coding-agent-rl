@@ -50,7 +50,7 @@
 
 目前没有确认实例，所以以上保护尚未部署，不能把计划写成运行中的保证。
 
-本轮没有源码差异，未重复运行本地完整套件。已核验源码提交 `eca6db8` 的 [五项CI全部成功](https://github.com/amzing2334-jpg/budget-agent/actions/runs/40567323431)；上一轮781项CPU测试、142项真实OpenJudge测试属于已有验收，不包装成本轮新算法成果。本轮静态检查、价格和资源状态见 [preflight.json](../runs/reference-preflight-20261028-01/preflight.json)。
+本轮没有源码差异，未重复运行本地完整套件。已核验源码提交 `eca6db8` 的 [五项CI全部成功](https://github.com/Frank1E666/coding-agent-rl/actions/runs/40567323431)；上一轮781项CPU测试、142项真实OpenJudge测试属于已有验收，不包装成本轮新算法成果。本轮静态检查、价格和资源状态见 [preflight.json](../runs/reference-preflight-20261028-01/preflight.json)。
 
 ## 招聘与工程取舍
 

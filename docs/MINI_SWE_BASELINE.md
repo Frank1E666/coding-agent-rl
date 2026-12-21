@@ -141,7 +141,7 @@ python scripts/run_mini_swe_baseline.py \
 评分仍用独立的官方 SWE-bench harness；先查看命令计划：
 
 ```bash
-python -m budget_agent.cli swe-evaluate \
+python -m coding_agent_rl.cli swe-evaluate \
   --predictions /path/to/runs/mini-reference-12907/predictions.jsonl \
   --run-id mini-reference-12907 \
   --instance-ids astropy__astropy-12907

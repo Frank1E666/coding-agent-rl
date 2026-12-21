@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "budget-agent"
+name = "coding-agent-rl"
 version = "0.4.1"
 description = "Budget-controlled coding agent with auditable context policies and repair evaluation"
 requires-python = ">=3.11"
@@ -20,8 +20,8 @@ swesmith = ["pandas>=2", "pyarrow>=15"]
 train = ["torch>=2.8,<2.15", "transformers>=5.4,<5.21", "peft>=0.19,<0.22", "accelerate>=1.12,<1.16"]
 
 [project.scripts]
-budget-agent = "budget_agent.cli:main"
-budget-agent-learn = "budget_agent.learning.cli:main"
+coding-agent-rl = "coding_agent_rl.cli:main"
+coding-agent-rl-learn = "coding_agent_rl.learning.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -36,11 +36,11 @@ select = ["F", "E9", "B"]
 
 [tool.ruff.lint.per-file-ignores]
 # The excerpt builder's closure is called only within the loop iteration that defines it.
-"src/budget_agent/context.py" = ["B023"]
+"src/coding_agent_rl/context.py" = ["B023"]
 
 [tool.mypy]
 # The library and the pipeline scripts type-check cleanly; CI keeps it that way (the lint job).
-files = ["src/budget_agent", "scripts"]
+files = ["src/coding_agent_rl", "scripts"]
 mypy_path = "src,scripts"   # scripts import the library and, in two cases, a sibling script
 explicit_package_bases = true
 python_version = "3.11"
@@ -54,14 +54,14 @@ module = ["openjudge.*", "peft.*", "tiktoken.*", "tokenizers.*", "torch.*", "tra
 ignore_missing_imports = true
 
 [tool.coverage.run]
-source = ["budget_agent"]
+source = ["coding_agent_rl"]
 branch = true
 omit = [
-    "*/budget_agent/__main__.py",
+    "*/coding_agent_rl/__main__.py",
     # Imported by pytest inside the graded test processes, never in the test process itself.
-    "*/budget_agent/pytest_outcomes.py",
+    "*/coding_agent_rl/pytest_outcomes.py",
     # Exercised by the openjudge-contract job against the pinned upstream checkout.
-    "*/budget_agent/openjudge_adapter.py",
+    "*/coding_agent_rl/openjudge_adapter.py",
 ]
 
 [tool.coverage.report]

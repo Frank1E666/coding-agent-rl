@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.models import ModelError, OpenAICompatibleModel, token_digest
-from budget_agent.runner import run_task
-from budget_agent.schema import ModelResponse, RunConfig
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.models import ModelError, OpenAICompatibleModel, token_digest
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import ModelResponse, RunConfig
+from coding_agent_rl.tasks import load_tasks
 from test_models import server  # noqa: F401 (pytest fixture)
 
 

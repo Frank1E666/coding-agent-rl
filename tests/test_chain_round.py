@@ -22,7 +22,7 @@ def tree_hash(root):
 @pytest.fixture
 def host(tmp_path):
     agent, ml, stubs = tmp_path / "agent", tmp_path / "ml", tmp_path / "bin"
-    current = agent / "budget-agent" / "scripts" / "autodl"
+    current = agent / "coding-agent-rl" / "scripts" / "autodl"
     current.mkdir(parents=True)
     (current / "archive_rollouts.sh").write_text(f'#!/bin/sh\necho "$@" >> {tmp_path}/archived\n')
     (ml / "logs").mkdir(parents=True)
@@ -34,7 +34,7 @@ def host(tmp_path):
     (new / "configs" / "c.toml").write_text("[run]\n")
     (new / "scripts" / "autodl" / "round8_grpo.sh").write_text(
         f'echo "SEED=$SEED STEPS=$STEPS" > {tmp_path}/started\nsleep 3\n')
-    tarball = tmp_path / "budget-agent-new.tar.gz"
+    tarball = tmp_path / "coding-agent-rl-new.tar.gz"
     with tarfile.open(tarball, "w:gz") as archive:
         for path in sorted(new.rglob("*")):
             archive.add(path, arcname=str(path.relative_to(new)), recursive=False)
@@ -57,8 +57,8 @@ def test_a_clean_finish_archives_deploys_and_starts_the_next_round(host):
     result = chain(host)
     assert result.returncode == 0, result.stdout + result.stderr
     assert (host["tmp"] / "archived").read_text().split() == ["/opt/x/round7"]
-    assert (host["agent"] / "budget-agent" / "src" / "lib.py").exists()
-    assert (host["agent"] / "budget-agent.round7_grpo" / "scripts" / "autodl" / "archive_rollouts.sh").exists()
+    assert (host["agent"] / "coding-agent-rl" / "src" / "lib.py").exists()
+    assert (host["agent"] / "coding-agent-rl.round7_grpo" / "scripts" / "autodl" / "archive_rollouts.sh").exists()
     for _ in range(50):
         if (host["tmp"] / "started").exists():
             break
@@ -75,5 +75,5 @@ def test_any_surprise_stops_before_the_next_round(host, problem):
                    marker="== round 7 finished" if problem == "no marker" else "== round 7 done")
     assert result.returncode != 0
     assert not (host["tmp"] / "started").exists()
-    assert not (host["agent"] / "budget-agent" / "src").exists()       # the old tree is still in place
+    assert not (host["agent"] / "coding-agent-rl" / "src").exists()       # the old tree is still in place
     assert not (host["tmp"] / "archived").exists()                      # nothing archived either

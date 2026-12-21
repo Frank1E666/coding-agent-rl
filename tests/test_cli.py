@@ -2,8 +2,8 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 
-from budget_agent.cli import build_parser, load_config, main
-from budget_agent.tasks import load_tasks
+from coding_agent_rl.cli import build_parser, load_config, main
+from coding_agent_rl.tasks import load_tasks
 
 
 def test_grading_infrastructure_failure_returns_nonzero(tmp_path):
@@ -20,8 +20,8 @@ def test_grading_infrastructure_failure_returns_nonzero(tmp_path):
 
 
 def test_transformers_compare_loads_weights_once(tmp_path, monkeypatch):
-    from budget_agent import hf_model, runner, report, tasks
-    from budget_agent.schema import Task
+    from coding_agent_rl import hf_model, runner, report, tasks
+    from coding_agent_rl.schema import Task
 
     loaded, attempts = [], []
 

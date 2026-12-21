@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from budget_agent.learning.grpo_core import HealthGuard, rollout_health
+from coding_agent_rl.learning.grpo_core import HealthGuard, rollout_health
 
 ROOT = Path(__file__).resolve().parents[1]
 

@@ -63,7 +63,7 @@ def add_run_arguments(parser):
 
 
 def build_parser():
-    parser = argparse.ArgumentParser(prog="budget-agent", description="Budget-controlled coding repair experiments")
+    parser = argparse.ArgumentParser(prog="coding-agent-rl", description="Coding agent: evaluation, repair experiments and reports")
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("demo", help="Offline scripted smoke test, NOT an LLM benchmark")
     demo.add_argument("--output", type=Path, default=Path("runs/demo"))

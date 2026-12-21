@@ -79,10 +79,10 @@ harness=("$grader" -m swebench.harness.run_evaluation --dataset_name "$inputs/pi
 admit_control gold 2
 "${harness[@]}" --predictions_path gold --run_id "$label-gold"
 gold_report="logs/run_evaluation/$label-gold/gold/$task/report.json"
-"$grader" -m budget_agent swe-check-gold --spec "$spec" --gold-report "$gold_report"
+"$grader" -m coding_agent_rl swe-check-gold --spec "$spec" --gold-report "$gold_report"
 admit_control negative 1
 "${harness[@]}" --predictions_path "$inputs/negative.jsonl" --run_id "$label-negative"
-"$grader" -m budget_agent swe-check-controls --spec "$spec" \
+"$grader" -m coding_agent_rl swe-check-controls --spec "$spec" \
     --gold-report "$gold_report" \
     --negative-report "logs/run_evaluation/$label-negative/no_repair_control/$task/report.json" \
     --output controls-verified.json

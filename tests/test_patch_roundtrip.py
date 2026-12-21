@@ -6,10 +6,10 @@ import sys
 
 import pytest
 
-from budget_agent.budget import TokenCounter
-from budget_agent.models import ScriptedModel
-from budget_agent.runner import run_task
-from budget_agent.schema import RunConfig, Task
+from coding_agent_rl.budget import TokenCounter
+from coding_agent_rl.models import ScriptedModel
+from coding_agent_rl.runner import run_task
+from coding_agent_rl.schema import RunConfig, Task
 
 
 @pytest.mark.parametrize(("before", "after"), [

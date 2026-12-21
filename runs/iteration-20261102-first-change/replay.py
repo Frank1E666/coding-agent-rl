@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
-from budget_agent.diagnostics import diagnose_run
+from coding_agent_rl.diagnostics import diagnose_run
 
 MANIFEST = ROOT / "runs/iteration-20261027-06/historical-audit.json"
 TRACKED = ("runs/enterprise-contract-v1/demo-final/",

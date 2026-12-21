@@ -1,7 +1,7 @@
 """Line-range edits: numbers from read_file instead of copied anchors."""
 import pytest
 
-from budget_agent.models import parse_action
+from coding_agent_rl.models import parse_action
 from test_edit_file import edit_environment  # noqa: F401 (local and inline-container fixture)
 
 

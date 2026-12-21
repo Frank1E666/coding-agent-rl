@@ -7,7 +7,7 @@
 
 **固定推理预算下的 Coding Agent：上下文管理与代码修复评测。**
 
-GitHub：[amzing2334-jpg/budget-agent](https://github.com/amzing2334-jpg/budget-agent)（私有）。代码、测试、文档及选定的 v5 实验记录已纳入版本管理；模型权重、运行环境和云端连接材料保留在本地。仓库范围与历史产物位置见 [仓库说明](REPOSITORY.md)。
+GitHub：[amzing2334-jpg/budget-agent](https://github.com/Frank1E666/coding-agent-rl)（私有）。代码、测试、文档及选定的 v5 实验记录已纳入版本管理；模型权重、运行环境和云端连接材料保留在本地。仓库范围与历史产物位置见 [仓库说明](REPOSITORY.md)。
 
 **2026-11-03 · SWE-bench 评分作业调度。** 14182 的中断归档缺少正控报告。给旧版和新版同一份归档、充足时间，并模拟评分进程正常退出。旧版派发了 1 次无法组成有效对照的负控，新版在正控报告核验时停止。三组已完成的 12907 历史回执逐字段一致。[归档回放](ITERATION_LOG.md#gold-report-before-negative) · [作业启动前的剩余时间检查](ITERATION_LOG.md#control-window-14182)
 
@@ -61,8 +61,8 @@ v2 交付是**可训练的研究工程基础设施**。v1 离线演示使用预�
 
 ```powershell
 cd C:\找工作\budget-agent
-.venv\Scripts\python.exe -m budget_agent doctor
-.venv\Scripts\python.exe -m budget_agent demo --output runs/my-first-demo
+.venv\Scripts\python.exe -m coding_agent_rl doctor
+.venv\Scripts\python.exe -m coding_agent_rl demo --output runs/my-first-demo
 .venv\Scripts\python.exe -m pytest -q
 ```
 
@@ -85,7 +85,7 @@ python -m venv .venv
 source .venv/bin/activate
 # Windows PowerShell 则使用 .venv\Scripts\Activate.ps1，或直接运行其中的 python.exe
 python -m pip install -e ".[dev]"
-python -m budget_agent demo --output runs/demo
+python -m coding_agent_rl demo --output runs/demo
 ```
 
 当前验证过的开发依赖版本记录在 `requirements-dev.lock.txt`；需要重建同样的依赖版本时先安装该文件，再执行 `pip install -e . --no-deps`。
@@ -117,17 +117,17 @@ v5 另设 `min_action_output_tokens=128`：剩余额度无法容纳输入和最�
 
 使用 `--decision-policy workspace-feedback` 可以单独测量编辑反馈。内部 Agent 比较每一步前后的工作区指纹。成功的文件写入或静默 shell 命令若没有改变指纹，下一次行动请求会收到简短提示。它沿用原策略选出的上下文，只有还能完整预留本次最大输出时才加入提示。预算不足时，`context_stats.workspace_feedback_omissions` 记录事件和原因。[四次实际编辑的回放与验收结果](ITERATION_LOG.md#workspace-feedback-20261102)
 
-要检查首次工作区变化花了多少预算，可运行 `python -m budget_agent diagnose --input <运行目录> --output <新文件.json>`，查看 `first_workspace_change`。用量包含产生该动作的请求及此前的摘要和反思。它描述步骤结束时的工作区快照；最终修复请另查补丁和独立测试。[真实 Astropy 样本与可复现对照](ITERATION_LOG.md#first-workspace-change-20261102)
+要检查首次工作区变化花了多少预算，可运行 `python -m coding_agent_rl diagnose --input <运行目录> --output <新文件.json>`，查看 `first_workspace_change`。用量包含产生该动作的请求及此前的摘要和反思。它描述步骤结束时的工作区快照；最终修复请另查补丁和独立测试。[真实 Astropy 样本与可复现对照](ITERATION_LOG.md#first-workspace-change-20261102)
 
 查看轨迹中的重复失败、重复成功观察、协议错误和输出额度压力：
 
 ```bash
-python -m budget_agent diagnose --input runs/your-run --output runs/new-diagnostics.json
+python -m coding_agent_rl diagnose --input runs/your-run --output runs/new-diagnostics.json
 ```
 
 输出文件必须是新路径；该命令不运行模型。新运行的结果和 HTML/Markdown 报告自动包含行为统计，旧结果缺失统计时显示 `unavailable`。成功执行工具不能当作真实修复分数。
 
-`loop_policy=off` 是默认对照；`--loop-policy recover` 仅处理同一连续工作区版本内、实际模型请求中完整可见的源码重读。反馈一次后继续连续重读时以 `stalled` 停止；原始观察不改写，独立评分继续执行。隐藏后的源码恢复、部分新增行、截断行、shell 命令和 recall 不按该判据阻止。它不能检测所有停滞，更不强制模型编辑。单独比较这个因素可使用 `python -m budget_agent.paired --runs RUNS --factor loop_policy --baseline off --candidate recover --output paired.json`，其余配置必须相同。
+`loop_policy=off` 是默认对照；`--loop-policy recover` 仅处理同一连续工作区版本内、实际模型请求中完整可见的源码重读。反馈一次后继续连续重读时以 `stalled` 停止；原始观察不改写，独立评分继续执行。隐藏后的源码恢复、部分新增行、截断行、shell 命令和 recall 不按该判据阻止。它不能检测所有停滞，更不强制模型编辑。单独比较这个因素可使用 `python -m coding_agent_rl.paired --runs RUNS --factor loop_policy --baseline off --candidate recover --output paired.json`，其余配置必须相同。
 
 外部参考运行固定版本的 mini-SWE-agent，默认打印计划，云端 `--execute` 执行模型。CI 用预置响应驱动真实上游循环，验证预算终止、失败留痕和补丁交付。报告将这类样本归为软件测试，真实云端基线单独统计。[运行和复现方法](MINI_SWE_BASELINE.md) · [历史样本核验](ITERATION_LOG.md#mini-evidence-20261102)
 
@@ -137,7 +137,7 @@ python -m budget_agent diagnose --input runs/your-run --output runs/new-diagnost
 
 `provider=transformers` 使用固定 commit 的 tokenizer 和 chat template，同一份输入 token ID 用于计数与生成，生成数量按实际 ID 计数（含结束 token）。每个任务/策略重置 PyTorch RNG；这不保证跨设备逐位复现。模型加载一次，各次尝试使用独立上下文与容器。云端配置示例为 [cloud-qwen7b.toml](../configs/cloud-qwen7b.toml)，7B 模型是受控诊断基线，不代表当前最强模型。安装仅推理依赖可使用 `pip install -e ".[inference]"`，无需安装 LoRA/RL 包。
 
-配对分析命令为 `python -m budget_agent.paired --runs RUNS --baseline recent --candidate structured --output paired.json`。它拒绝不完整任务配对、不同模型/预算/代码指纹和重复尝试；未评分、基础设施错误和预算违规保留在记录中，不能作为有效胜负。未知模型费用仍为空，租卡与准备环境成本需另计。
+配对分析命令为 `python -m coding_agent_rl.paired --runs RUNS --baseline recent --candidate structured --output paired.json`。它拒绝不完整任务配对、不同模型/预算/代码指纹和重复尝试；未评分、基础设施错误和预算违规保留在记录中，不能作为有效胜负。未知模型费用仍为空，租卡与准备环境成本需另计。
 
 每对运行的 `grading_input_match` 表明能否核对两侧的评分材料。自建任务比较实际放入评分目录的验证器字节，SWE-bench 比较官方 `eval.sh` 字节和两类预期测试的标识集合。输入不同或缺失时，两个原始评分仍然可见，这对运行不参与胜负和均值统计。旧 SWE 结果可在运行目录副本中用完整官方材料重新执行 `swe-attach`。[同一补丁被误计为策略胜出的复现与修复](ITERATION_LOG.md#grading-inputs-20261102)
 
@@ -147,7 +147,7 @@ python -m budget_agent diagnose --input runs/your-run --output runs/new-diagnost
 
 ```bash
 python -m pip install -e ".[tokens]"
-python -m budget_agent run --config configs/api.example.toml --tokenizer tiktoken:cl100k_base
+python -m coding_agent_rl run --config configs/api.example.toml --tokenizer tiktoken:cl100k_base
 ```
 
 只有模型确实使用该编码时才应选择它；聊天序列化开销仍是估算。价格未配置时费用显示未知；填写单价后得到配置价格下的估算费用，尚未区分缓存折扣等计费细节。
@@ -162,7 +162,7 @@ python -m budget_agent run --config configs/api.example.toml --tokenizer tiktoke
 
 ```powershell
 $env:LLM_API_KEY = Read-Host "API key" -MaskInput
-.venv\Scripts\python.exe -m budget_agent run --config configs/my-model.toml --task slugify-digits --output runs/model-pilot-01
+.venv\Scripts\python.exe -m coding_agent_rl run --config configs/my-model.toml --task slugify-digits --output runs/model-pilot-01
 ```
 
 项目不自动读取 `.env`；`.env.example` 只列出变量名称。默认真实模型使用 Docker；首次需要运行 Linux 容器引擎并准备镜像：
@@ -180,8 +180,8 @@ docker pull python:3.11-slim
 ## 执行对照实验
 
 ```bash
-python -m budget_agent compare --config configs/my-model.toml --tasks tasks/local.jsonl --split dev --strategies full summary structured --repeat 2 --output runs/model-comparison-01
-python -m budget_agent report --input runs/model-comparison-01 --output runs/model-comparison-01/report
+python -m coding_agent_rl compare --config configs/my-model.toml --tasks tasks/local.jsonl --split dev --strategies full summary structured --repeat 2 --output runs/model-comparison-01
+python -m coding_agent_rl report --input runs/model-comparison-01 --output runs/model-comparison-01/report
 ```
 
 `seed` 当前只标记重复次数，不发送给 API，不保证随机采样可重现。各策略使用同一任务与配置；报告会按请求模型、实际模型、预算、任务类型和 split 分组，并核验任务指纹与重复标签。超额、未知用量、任务不匹配会明确标记，不能当作有效固定预算比较。
@@ -189,7 +189,7 @@ python -m budget_agent report --input runs/model-comparison-01 --output runs/mod
 小上下文检查可以直接离线运行：
 
 ```bash
-python -m budget_agent compare --config configs/smoke.toml --task slugify-digits --context-tokens 4096 --output runs/context-check
+python -m coding_agent_rl compare --config configs/smoke.toml --task slugify-digits --context-tokens 4096 --output runs/context-check
 ```
 
 这里出现的策略结果差异仅是**预定动作在不同上下文管理流程中的软件行为**，不能推断真实模型哪种策略更好。
@@ -203,8 +203,8 @@ python -m budget_agent compare --config configs/smoke.toml --task slugify-digits
 可以先选择其中一个 task ID，预拉取它的 manifest `image`，再开始推理。SWE-bench 镜像可能明显大于内置 smoke 镜像；先验证一个任务，再扩展。
 
 ```bash
-python -m budget_agent run --config configs/my-model.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --strategy structured --output runs/swe-structured-01
-python -m budget_agent swe-export --input runs/swe-structured-01 --output runs/swe-structured-01/predictions.jsonl
+python -m coding_agent_rl run --config configs/my-model.toml --tasks tasks/swebench-pilot.jsonl --task astropy__astropy-12907 --strategy structured --output runs/swe-structured-01
+python -m coding_agent_rl swe-export --input runs/swe-structured-01 --output runs/swe-structured-01/predictions.jsonl
 ```
 
 任务 ID 以清单实际内容为准；长 issue 可能需要增加上下文预算，并选择正确的 tokenizer。各策略必须采用同样的新预算。
@@ -214,11 +214,11 @@ python -m budget_agent swe-export --input runs/swe-structured-01 --output runs/s
 ```bash
 python -m pip install -e ".[swebench]"
 # 默认仅显示官方命令参数，不运行
-python -m budget_agent swe-evaluate --predictions runs/swe-structured-01/predictions.jsonl
+python -m coding_agent_rl swe-evaluate --predictions runs/swe-structured-01/predictions.jsonl
 # 准备好官方环境后执行；每次使用新的 run-id
-python -m budget_agent swe-evaluate --predictions runs/swe-structured-01/predictions.jsonl --run-id pilot-structured-001 --execute
-python -m budget_agent swe-attach --runs runs/swe-structured-01 --reports logs/evaluation/pilot-structured-001
-python -m budget_agent report --input runs/swe-structured-01 --output runs/swe-structured-01/report
+python -m coding_agent_rl swe-evaluate --predictions runs/swe-structured-01/predictions.jsonl --run-id pilot-structured-001 --execute
+python -m coding_agent_rl swe-attach --runs runs/swe-structured-01 --reports logs/evaluation/pilot-structured-001
+python -m coding_agent_rl report --input runs/swe-structured-01 --output runs/swe-structured-01/report
 ```
 
 导出时拒绝混合策略或同任务多个尝试，避免悄悄挑最好结果。回填评分核验官方 `patch.diff`。导入官方空补丁时同时指定 `--summary-path` 和 `--predictions-path`，并保留导出生成的 `.manifest.json`。空补丁显示 `official_empty_patch`、`resolved=null`、测试未执行；基础设施异常也保持 `resolved=null`，不冒充模型失败。真正未导入评分时仍显示 `pending_official_evaluation`。
@@ -227,7 +227,7 @@ python -m budget_agent report --input runs/swe-structured-01 --output runs/swe-s
 
 ```bash
 python scripts/prepare_swebench_pilot.py --offset 5 --count 30 --split test --output tasks/swebench-eval.jsonl
-python -m budget_agent swe-import --input path/to/raw.jsonl --output tasks/custom.jsonl --split dev
+python -m coding_agent_rl swe-import --input path/to/raw.jsonl --output tasks/custom.jsonl --split dev
 ```
 
 下载脚本不会覆盖已有清单。完整评测约定见 [实验协议](EXPERIMENT_PROTOCOL.md)。
@@ -235,7 +235,7 @@ python -m budget_agent swe-import --input path/to/raw.jsonl --output tasks/custo
 ## 代码入口与运行产物
 
 ```text
-src/budget_agent/
+src/coding_agent_rl/
   runner.py       模型 → 动作 → 环境 → 独立评分
   budget.py       调用前预留、实际用量对账、费用计量
   context.py      full / summary / structured
