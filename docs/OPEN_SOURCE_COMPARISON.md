@@ -163,9 +163,9 @@ DeepSWE 在 GRPO 上做了 7 处修改，这里逐条与本项目对照。
 
 | 优先级 | 内容 | 参照 | 需要 GPU | 状态 |
 |---|---|---|---|---|
-| P0 | 项目更名为 coding-agent-rl，README 按 coding agent 的主线重写 | — | 否 | 进行中（PR #102） |
-| P0 | 候选选择模块：finish critic、空补丁过滤、规范化补丁投票、按分数选择、混合；离线 best-of-n 评估 | OpenHands、Agentless | 否 | 计划 |
-| P0 | GRPO 的 LOO 优势和 compact filtering，作为可选项，配单元测试 | DeepSWE、SkyRL | 否 | 计划 |
+| P0 | 项目更名为 coding-agent-rl，README 按 coding agent 的主线重写 | — | 否 | 更名已完成（PR #102），README 待重写 |
+| P0 | 候选选择模块：finish critic、空补丁过滤、规范化补丁投票、按分数选择、混合；离线 best-of-n 评估 | OpenHands、Agentless | 否 | 已完成（PR #103） |
+| P0 | GRPO 的 LOO 优势和 compact filtering，作为可选项，配单元测试 | DeepSWE、SkyRL | 否 | 已完成（PR #103） |
 | P1 | 从各轮训练 rollout 构建验证器数据集，训练免执行验证器（YES/NO），冻结协议后在留出仓库上报告 AUC、ECE、best-of-8 | SWE-Gym、SWE-RM | 是，约 3 小时 | 计划 |
 | P1 | 运行已冻结的第十二轮（3B 学生）和第十一轮（换种子复现） | — | 是，约 13 小时 | 已冻结，待 GPU |
 | P2 | 原生工具调用的动作格式，与 JSON 格式比较无效动作比例 | mini-SWE-agent、R2E-Gym | 是 | 计划 |
