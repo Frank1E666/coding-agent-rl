@@ -49,7 +49,8 @@ def read_runs(pool: Path, max_output: int) -> dict[str, dict]:
     if (pool / "runs").is_dir():
         for name in WANTED:
             for path in sorted((pool / "runs").glob(f"*/*/{name}")):
-                keep(path.parent.relative_to(pool / "runs").as_posix(), name, path.read_text(encoding="utf-8", errors="replace"))
+                # Bytes, not text mode: newline translation would make runs/ and the archive disagree.
+                keep(path.parent.relative_to(pool / "runs").as_posix(), name, path.read_bytes().decode("utf-8", "replace"))
         return runs
     with (pool / "runs.tar.gz").open("rb") as raw:
         with tarfile.open(fileobj=raw, mode="r|gz") as archive:

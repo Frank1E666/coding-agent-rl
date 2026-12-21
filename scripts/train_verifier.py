@@ -108,7 +108,7 @@ def load_records(directory: Path) -> tuple[list[dict], list[dict], list[dict]]:
             if pool in EVAL_POOLS:
                 scoring.append({**record, "pool": EVAL_POOLS[pool]})
             elif record["split"] == "train":
-                (validation if validation_task(record["task_id"]) else train).append(record)
+                (validation if validation_task(record["task_id"]) else train).append({**record, "pool": pool})
     return train, validation, scoring
 
 
