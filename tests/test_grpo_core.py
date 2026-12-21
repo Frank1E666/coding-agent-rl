@@ -51,7 +51,29 @@ def test_build_groups_filters_zero_signal_and_ungraded_attempts():
     kept, stats = build_groups(rows)
     assert [(r["result_path"], r["advantage"]) for r in kept] == [("m0", 1.0), ("m1", -1.0)]
     assert stats == {"tasks": 3, "ungraded_attempts": 1, "all_solved": 1, "all_failed": 1,
-                     "kept_groups": 1, "kept_attempts": 2}
+                     "kept_groups": 1, "kept_attempts": 2, "masked_attempts": 0}
+
+
+def test_leave_one_out_baseline_rescales_the_centred_advantage_by_n_over_n_minus_one():
+    loo = group_advantages([1, 0, 0, 0], scale_by_std=False, baseline="loo")
+    assert loo == pytest.approx([1.0, -1 / 3, -1 / 3, -1 / 3])
+    centred = group_advantages([1, 0, 0, 0], scale_by_std=False)
+    assert [a * 4 / 3 for a in centred] == pytest.approx(loo)
+    scaled = group_advantages([1, 0, 0, 1, 1], baseline="loo")
+    assert scaled == pytest.approx([a * 5 / 4 for a in group_advantages([1, 0, 0, 1, 1])])
+    assert group_advantages([1, 1], baseline="loo") is None
+    with pytest.raises(ValueError, match="baseline"):
+        group_advantages([1, 0], baseline="median")
+
+
+def test_compact_filtering_keeps_truncated_attempts_in_the_baseline_but_not_in_training():
+    rows = [{"task_id": "t", "resolved": r, "status": s, "result_path": p}
+            for r, s, p in [(True, "finished", "a"), (False, "max_steps", "b"), (False, "stuck", "c"), (True, "max_steps", "d")]]
+    kept, stats = build_groups(rows, scale_by_std=False, masked_statuses=frozenset({"max_steps"}))
+    assert [(r["result_path"], r["advantage"]) for r in kept] == [("a", 0.5), ("c", -0.5)]
+    assert stats["masked_attempts"] == 2 and stats["kept_attempts"] == 2 and stats["kept_groups"] == 1
+    everything, _ = build_groups(rows, scale_by_std=False)
+    assert [r["result_path"] for r in everything] == ["a", "b", "c", "d"]
 
 
 def test_token_loss_clips_asymmetrically_and_truncates_importance_weights():
