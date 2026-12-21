@@ -28,9 +28,10 @@ def make_pool(path, moved_from="/opt/coding-agent/work/round9/eval"):
         (run / "workspace").mkdir(parents=True)
         events = [{"step": 1, "action": {"tool": "read_file", "path": "m.py"}, "output": "1: x = 1" * 200, "ok": True},
                   {"step": 2, "action": {"tool": "finish"}, "output": "", "ok": True}]
-        (run / "trajectory.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
-        (run / "patch.diff").write_text(PATCH if i == 0 else "")
-        (run / "result.json").write_text("{}")
+        # Bytes, so Windows does not turn the newlines into CRLF.
+        (run / "trajectory.jsonl").write_bytes("".join(json.dumps(e) + "\n" for e in events).encode())
+        (run / "patch.diff").write_bytes((PATCH if i == 0 else "").encode())
+        (run / "result.json").write_bytes(b"{}")
         rows.append({"task_id": task, "sample": i, "split": "eval", "resolved": resolved, "status": status,
                      "result_path": f"{moved_from}/runs/s0{i}/{task}__run{i}/result.json"})
     (path / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
