@@ -18,7 +18,7 @@ mkdir -p "$ROLL" "$OUT"
 chown nobody:nogroup "$ROLL"
 STEPS_LOG=$OUT/steps.jsonl
 
-if pgrep -f "^bash $CODE/scripts/autodl/(round1_rft|round2_grpo|round3_grpo|round4_labels_ab|round5_grpo|round6_labels_sft|round7_grpo|round8_grpo|round9_eval|round10_fresh_tasks|round11_seed|round12_3b|grpo_pilot|bench|replicate_eval)\.sh" | grep -qvx "$$"; then
+if pgrep -f "^bash $CODE/scripts/autodl/(round1_rft|round2_grpo|round3_grpo|round4_labels_ab|round5_grpo|round6_labels_sft|round7_grpo|round8_grpo|round9_eval|round10_fresh_tasks|round11_seed|round12_3b|round13_verifier|grpo_pilot|bench|replicate_eval)\.sh" | grep -qvx "$$"; then
   echo "another experiment script of this project is running; not starting." >&2   # it would lose its vLLM
   exit 1
 fi
