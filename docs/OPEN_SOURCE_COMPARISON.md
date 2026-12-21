@@ -77,7 +77,14 @@ SWE-MiniSandbox 还报告了两个数字：环境准备时间是 Docker 的约 2
 - 评分器在干净的副本上只应用允许修改的源码，再运行可信的测试；
 - 准入时要求干净测试两次通过、注入的缺陷至少让一个测试失败、结果稳定，288 题全部通过准入。
 
-缺的是文件系统隔离：agent 的命令理论上能读到工作区以外、`nobody` 有权限读的文件。mini-SWE-agent 提供了基于 bubblewrap 的环境（非特权、可关网络、只读绑定）。在 GPU 主机允许用户命名空间的前提下，可以作为可选的执行后端加入。
+缺的是文件系统隔离：agent 的命令理论上能读到工作区以外、`nobody` 有权限读的文件。mini-SWE-agent 提供了基于 bubblewrap 的环境（非特权、可关网络、只读绑定）。
+
+2026-12-21 在 GPU 主机（AutoDL 容器）上检查过这两条路：
+- `unshare --user` 和 `unshare --mount` 都返回 Operation not permitted；
+- 进程的有效能力里有 `cap_sys_chroot`、`cap_setuid`、`cap_setgid`，没有 `cap_sys_admin`；
+- 也没有安装 bubblewrap。
+
+所以 bubblewrap 和 SWE-MiniSandbox 的 chroot 加 mount 命名空间方案在这类非特权 GPU 容器里都跑不起来。只用 chroot 而没有绑定挂载，就得把整个解释器和依赖拷进每个根目录，代价接近镜像。本项目的进程级隔离是在这个约束下的选择：命令以 `nobody` 运行，加资源上限；评分器在干净副本上另起进程；任务文件对 `nobody` 只读。
 
 ## 评分与奖励
 
@@ -169,7 +176,7 @@ DeepSWE 在 GRPO 上做了 7 处修改，这里逐条与本项目对照。
 | P1 | 从各轮训练 rollout 构建验证器数据集，训练免执行验证器（YES/NO），冻结协议后在留出仓库上报告 AUC、ECE、best-of-8 | SWE-Gym、SWE-RM | 是，约 3 小时 | 计划 |
 | P1 | 运行已冻结的第十二轮（3B 学生）和第十一轮（换种子复现） | — | 是，约 13 小时 | 已冻结，待 GPU |
 | P2 | 原生工具调用的动作格式，与 JSON 格式比较无效动作比例 | mini-SWE-agent、R2E-Gym | 是 | 计划 |
-| P2 | bubblewrap 文件系统隔离作为可选执行后端 | mini-SWE-agent | 否（需主机支持用户命名空间） | 计划 |
+| P2 | bubblewrap 文件系统隔离作为可选执行后端 | mini-SWE-agent | 否 | 不可行：GPU 主机禁止用户和 mount 命名空间（见上文） |
 | P3 | SWE-bench Verified 纯 Python 子集的无 Docker 评测 | SWE-MiniSandbox | 是 | 待定 |
 
 ## 来源
