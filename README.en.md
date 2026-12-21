@@ -1,6 +1,12 @@
 # Coding Agent RL · Verifiable post-training for a code-repair agent
 
-The agent searches a Python repository, edits files, runs tests and submits a patch. An isolated grader applies the patch to a clean workspace. Evaluation, rejection-sampling fine-tuning (RFT) and GRPO share the same execution harness.
+A coding agent that repairs Python repositories, and a verifiable loop for post-training it.
+
+- The agent searches a repository, edits files, runs tests and submits a patch.
+- An isolated grader applies the patch to a clean workspace.
+- Evaluation, rejection-sampling fine-tuning (RFT), GRPO and candidate selection share the same execution harness.
+
+Every experiment ran on one A100 40GB, and every conclusion was tested against criteria frozen before the run. Each module was compared with the source of mini-SWE-agent, SWE-agent, OpenHands, Agentless, R2E-Gym and DeepSWE, and SkyRL; the choices and reasons are in [the comparison](docs/OPEN_SOURCE_COMPARISON.md) (in Chinese).
 
 [**Download the offline report and replay kit (308 KiB)**](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip) · [Agent loop](src/coding_agent_rl/runner.py) · [Raw results](docs/data/) · [中文](README.md)
 
@@ -11,6 +17,7 @@ Unzip and open `docs/coding-agent.html` in a browser. The interactive report is 
 - **Repair quality.** On 96 SWE-smith tasks from four held-out repositories, RFT raised the 1.5B student's pass@1 from **0.26% to 6.25%**. Two GRPO runs each gained **5.47 percentage points** over their respective baselines. [All comparisons](#results)
 - **Training time.** Overlapping rollouts and training on one A100 40GB reduced the GRPO stage from **11,157 to 9,755 seconds (−12.57%)** for the same workload. The result met the prespecified non-inferiority margin. [Round 8](docs/EXPERIMENT_GRPO_ROUND8.md)
 - **Grading quality.** Comparing passing patches with the original implementation identified behavioral deviations in **33 of 110** passing patches in round 8. For instance, a TinyDB patch silently accepted writes that should raise `TypeError`. [Attempt](docs/data/selection/round8_eval.jsonl#L33) · [Hidden check](tasks/hidden_checks/msiemens__tinydb.10644a0e.func_basic__xewv2osl.py) · [Regrade](docs/data/round8/hidden_regrade.json#L147)
+- **Candidate selection.** With 8 samples per task, submitting one the agent itself finished raises expected success from **14.58% to 21.15%**; OpenHands' `AgentFinishedCritic` uses the same signal. Agentless-style majority voting over normalized patches does worse on the 1.5B student, **17.36%** (−3.78 points against the finish rule, [−7.49, −0.70]), because the eight patches are mostly all different. [Round 13](docs/EXPERIMENT_SELECTION_ROUND13.md)
 
 ## Do we need to generate all eight patches?
 
@@ -43,6 +50,16 @@ Each row is a comparison whose decision rule was frozen before the run: 96 held-
 ![Frozen comparisons: differences with 95% confidence intervals](docs/figures/frozen_comparisons.svg)
 
 Eight training runs (RFT, six GRPO runs, one SFT retrain), two evaluation-only experiments and one label A/B took 38.2 GPU hours (about ¥125). Rounds 11 (round 8 with another seed) and 12 (a 3B student) are frozen but did not run: the GPU instance was stopped by the platform when the account balance ran out.
+
+## Compared with open-source coding agents
+
+| Module | This project | Open-source practice |
+|---|---|---|
+| Agent loop | About 12 JSON tools, each command in a fresh process, context budget counted with the real tokenizer | mini-SWE-agent uses bash only; R2E-Gym and DeepSWE use 4 tools; OpenHands a terminal and an editor |
+| Environment | No Docker: one venv per repository, commands run as `nobody` with resource limits | SWE-smith uses an image per repository; SWE-MiniSandbox uses chroot at about 5% of Docker's storage |
+| Reward | Credit only when all F2P and P2P tests pass, timeouts fail; weak fixes measured against the pre-bug source and hidden checks | DeepSWE uses the same binary reward; OpenAI's audit found flawed tests in 59.4% of hard SWE-bench Verified problems |
+| Selection | Finish rule, patch voting, a learned verifier (round 13) | OpenHands critics, Agentless voting, execution-free verifiers such as SWE-RM |
+| RL | GRPO with clip-higher, TIS, token-level loss, a one-step pipeline, prefix packing and a collapse guard; leave-one-out advantages and compact filtering as options | DeepSWE's GRPO++, SkyRL's pluggable estimators and losses |
 
 ## How it works
 
