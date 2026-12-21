@@ -64,7 +64,7 @@
 ## 运行方式
 
 - A 只用台账，不需要 GPU：`scripts/select_candidates.py`。
-- B 的训练和打分在 GPU 主机上运行，输出每个尝试的分数文件，再用 `scripts/select_candidates.py --scores` 计算。
+- B 的训练和打分在 GPU 主机上运行：`scripts/autodl/round13_verifier.sh`，没有参数。它输出每个尝试的分数文件，再用 `scripts/select_candidates.py --scores` 计算。
 
 ## 预算
 
