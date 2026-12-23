@@ -6,6 +6,7 @@ import json
 import subprocess
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -99,7 +100,9 @@ def source_fingerprint() -> str:
     return digest.hexdigest()
 
 
-def run_task(task: Task, config: RunConfig, output_dir: Path, *, model=None, counter=None) -> dict:
+def run_task(task: Task, config: RunConfig, output_dir: Path, *, model=None, counter=None,
+             on_event: Callable[[Event], None] | None = None) -> dict:
+    """Run one attempt and grade it. `on_event` sees every step as soon as it is recorded."""
     config.validate()
     if task.kind == "swebench" and config.environment != "docker":
         raise ValueError("SWE-bench tasks require --environment docker")
@@ -116,14 +119,15 @@ def run_task(task: Task, config: RunConfig, output_dir: Path, *, model=None, cou
         counter = counter if counter is not None else TokenCounter(config.tokenizer)
         if model is None:
             model = ScriptedModel(smoke_actions(task), counter) if config.provider == "scripted" else OpenAICompatibleModel(config)
-    return _Attempt(task, config, output_dir, model, counter).run()
+    return _Attempt(task, config, output_dir, model, counter, on_event).run()
 
 
 class _Attempt:
     """One task attempt: state shared by the model boundary, the step loop and the result record."""
 
-    def __init__(self, task: Task, config: RunConfig, output_dir: Path, model, counter):
-        self.task, self.config, self.model, self.counter = task, config, model, counter
+    def __init__(self, task: Task, config: RunConfig, output_dir: Path, model, counter,
+                 on_event: Callable[[Event], None] | None = None):
+        self.task, self.config, self.model, self.counter, self.on_event = task, config, model, counter, on_event
         self.run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:8]
         self.run_dir = output_dir.resolve() / f"{task.id}__{config.strategy}__{self.run_id}"
         self.run_dir.mkdir(parents=True, exist_ok=False)
@@ -401,6 +405,8 @@ class _Attempt:
                           request_index=len(self.call_records))
             self.events.append(event)
             _append(self.run_dir / "trajectory.jsonl", event.to_dict())
+            if self.on_event is not None:
+                self.on_event(event)
             if stuck or self.loop_control_stops(event, actor_messages) or self.status == "finished":
                 break
             self.reflect(event, actor_messages, blocked=decision is not None and not decision["allowed"])
@@ -433,7 +439,8 @@ class _Attempt:
             try:
                 patch = self.env.patch()
                 self.patch_signals = patch_signals(patch)
-                self.evaluation = self.env.grade()
+                if self.task.verifier or self.task.kind == "swebench":   # `fix` runs on repositories without a grader
+                    self.evaluation = self.env.grade()
             except (EnvironmentError, OSError, subprocess.SubprocessError) as exc:
                 self.evaluation = {"resolved": None, "status": "grading_error", "output": f"{type(exc).__name__}: {exc}"}
             finally:

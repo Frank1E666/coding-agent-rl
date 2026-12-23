@@ -47,11 +47,15 @@ def load_config(args) -> RunConfig:
 
 
 def add_run_arguments(parser):
-    parser.add_argument("--config", type=Path)
     parser.add_argument("--tasks", type=Path, default=ROOT / "tasks/local.jsonl")
     parser.add_argument("--task", action="append", dest="task_ids")
     parser.add_argument("--split", choices=["dev", "test", "all"], default="dev")
     parser.add_argument("--output", type=Path, default=Path("runs/pilot"))
+    add_config_arguments(parser)
+
+
+def add_config_arguments(parser):
+    parser.add_argument("--config", type=Path)
     for name in ("strategy", "history_format", "decision_policy", "loop_policy", "repeat_policy", "revision_labels", "reflection_policy", "execution_policy", "provider", "model", "base_url", "api_key_env", "tokenizer", "environment", "docker_image", "api_max_tokens_field", "model_revision", "device", "model_dtype"):
         parser.add_argument("--" + name.replace("_", "-"))
     for name in ("context_tokens", "total_tokens", "max_output_tokens", "min_action_output_tokens", "read_memory_tokens", "max_reflections", "reflection_max_output_tokens", "max_steps", "timeout_seconds", "seed"):
@@ -69,6 +73,15 @@ def build_parser():
     demo.add_argument("--output", type=Path, default=Path("runs/demo"))
     demo.add_argument("--context-tokens", type=int, default=8192)
     demo.add_argument("--total-tokens", type=int, default=64000)
+    fix = sub.add_parser("fix", help="Repair an issue in your own repository and write the patch",
+                         description="Works on a copy and writes a patch; your repository is never modified. With "
+                                     "--allow-local-execution the commands the model writes run on this machine.")
+    fix.add_argument("--repo", type=Path, required=True)
+    fix.add_argument("--issue", required=True, help="the issue text, or @FILE to read it")
+    fix.add_argument("--test", default="", help='test command the agent may run, e.g. "python -m pytest -q"')
+    fix.add_argument("--patch", type=Path, default=Path("fix.patch"))
+    fix.add_argument("--output", type=Path, default=Path("runs/fix"))
+    add_config_arguments(fix)
     run = sub.add_parser("run", help="Run one strategy on selected tasks")
     add_run_arguments(run)
     compare = sub.add_parser("compare", help="Run paired strategies under identical settings")
@@ -137,6 +150,9 @@ def main(argv=None) -> int:
                     pass
             print(json.dumps({"python": platform.python_version(), "git": bool(shutil.which("git")), "docker_installed": bool(docker), "docker_ready": docker_ready, "api_key_variable": config.api_key_env, "api_key_configured": bool(os.environ.get(config.api_key_env)), "model_configured": bool(config.model), "base_url_configured": bool(config.base_url), "note": "Doctor does not invoke a model or install anything."}, indent=2))
             return 0
+        if args.command == "fix":
+            from .fix import fix_repository
+            return fix_repository(args, load_config)
         if args.command == "report":
             from .report import generate_report
             paths = generate_report(args.input, args.output)
