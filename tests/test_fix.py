@@ -1,6 +1,7 @@
 """`fix` on an ordinary repository, against a stub model endpoint on loopback."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import json
+from pathlib import Path
 import subprocess
 import sys
 import threading
@@ -84,6 +85,18 @@ def test_no_change_is_reported_as_a_failure(endpoint, repo, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "fail edit_file" in out and "only permits source edits" in out and "No change was made." in out
     assert not (tmp_path / "fix.patch").exists()
+
+
+def test_commands_import_the_copy_not_an_installed_original(endpoint, repo, tmp_path):
+    """A project installed in place (pip install -e) would otherwise be tested without the agent's changes."""
+    (repo / "src").mkdir()
+    (repo / "src" / "stock.py").write_text("LEVEL = 1\n")
+    endpoint.actions = [{"tool": "run", "command": 'python -c "import shop, stock; print(shop.__file__, stock.__file__)"'}, {"tool": "finish"}]
+    run_fix(endpoint, repo, tmp_path)
+    result = json.loads(next((tmp_path / "runs").rglob("result.json")).read_text(encoding="utf-8"))
+    first = json.loads((Path(result["result_path"]).parent / "trajectory.jsonl").read_text(encoding="utf-8").splitlines()[0])
+    assert first["ok"], first["output"]
+    assert first["output"].count("workspace") == 2
 
 
 def test_the_copy_follows_git(repo):

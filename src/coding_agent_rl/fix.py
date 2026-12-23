@@ -4,6 +4,7 @@ from __future__ import annotations
 from argparse import Namespace
 from collections.abc import Callable
 import json
+import os
 from pathlib import Path
 import re
 import shlex
@@ -64,7 +65,9 @@ def fix_repository(args: Namespace, load_config: Callable[[Namespace], RunConfig
             shutil.copyfile(repo / name, copy / name)
         task = Task(id=re.sub(r"[^A-Za-z0-9_.-]", "-", repo.name).lstrip(".-_") or "repository", issue=issue, split="dev",
                     repo=str(copy), test_command=shlex.split(args.test) or
-                    ["python", "-c", "print('No test command was given. Use the run tool to check your change.')"])
+                    ["python", "-c", "print('No test command was given. Use the run tool to check your change.')"],
+                    # An editable install points at the original repository; the tests must import the copy.
+                    metadata={"exec_env": {"PYTHONPATH": os.pathsep.join(["{workspace}/src", "{workspace}"])}})
         print(f"{len(names)} files copied from {repo}; model {config.model or config.provider}")
         result = run_task(task, config, args.output, on_event=show)
     patch = Path(result["patch_path"]).read_text(encoding="utf-8")

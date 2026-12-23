@@ -17,7 +17,7 @@ mypy                                     # 库和流水线脚本
 
 | 任务 | 检查内容 |
 |---|---|
-| `unit` | Linux 和 Windows、Python 3.11 和 3.13 上的测试，演示运行；Linux 3.13 上另跑 mini-SWE-agent 的上游契约测试 |
+| `unit` | Linux 和 Windows、Python 3.11 和 3.13 上的测试，演示运行；Linux 上安装 bubblewrap，沙箱测试不允许跳过；Linux 3.13 上另跑 mini-SWE-agent v2.4.6 和 v3.1.0 的上游契约测试 |
 | `lint` | ruff 和 mypy，版本固定 |
 | `full-suite` | 装有 GPU 主机训练栈（torch 2.14 CPU、transformers 5.20.2、peft 0.21.2）的全量测试：GRPO 和 SFT 的 loss、前缀打包与参考计算一致；库的行加分支覆盖率不低于 89% |
 | `openjudge-contract` | 固定版本的 OpenJudge 上游与评测适配器的契约测试 |

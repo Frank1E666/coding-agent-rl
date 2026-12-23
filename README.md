@@ -34,11 +34,11 @@
 python -m pip install -e .
 export LLM_API_KEY=...
 python -m coding_agent_rl fix --repo path/to/repo --issue "total() 漏掉了第一个价格" \
-  --test "python -m pytest -q" --base-url https://.../v1 --model <模型名> --allow-local-execution
+  --test "python -m pytest -q" --base-url https://.../v1 --model <模型名> --environment bubblewrap
 git -C path/to/repo apply "$PWD/fix.patch"
 ```
 
-`--allow-local-execution` 表示允许模型写出的命令在本机执行。去掉它则在 Docker 里运行，用 `--docker-image` 指定装好依赖的镜像。
+模型写出的命令和评分都在 bubblewrap 沙箱里执行：没有网络，看不到家目录，只能改工作区的副本。它需要 Linux 和 `bubblewrap` 软件包。其他系统去掉这个参数，默认用 Docker，用 `--docker-image` 指定装好依赖的镜像。
 
 没有模型也可以跑通整个流程：`python -m coding_agent_rl demo --output runs/demo` 会用预设的动作修复三个自带的小仓库，并生成 HTML 报告。
 
@@ -73,14 +73,14 @@ flowchart LR
 - 评测是 4 个仓库上的 96 道合成缺陷，不是 SWE-bench 的分数，不能直接比较。
 - 上面的通过率是在评分测试可见的环境里测的，深色部分是不受影响的下界。新环境里的复评[已经写好协议](docs/EXPERIMENT_SEALED_ROUND14.md)，还没有运行。
 - 每种训练设置只有一到两个种子。
-- 本机执行不是安全沙箱，不适合运行恶意代码。
+- 训练用的 GPU 容器不允许创建命名空间，命令以 `nobody` 身份运行，靠文件权限隔离，不是安全沙箱。
 
 ## 代码和文档
 
 | 路径 | 内容 |
 |---|---|
 | [`src/coding_agent_rl/runner.py`](src/coding_agent_rl/runner.py) | 单次尝试的执行循环 |
-| [`environment.py`](src/coding_agent_rl/environment.py)、[`sealing.py`](src/coding_agent_rl/sealing.py) | 工具、命令执行、隔离评分，把失败测试移出工作区 |
+| [`environment.py`](src/coding_agent_rl/environment.py)、[`sandbox.py`](src/coding_agent_rl/sandbox.py)、[`sealing.py`](src/coding_agent_rl/sealing.py) | 工具、命令执行、隔离评分，断网沙箱，把失败测试移出工作区 |
 | [`context.py`](src/coding_agent_rl/context.py)、[`budget.py`](src/coding_agent_rl/budget.py) | 上下文策略和 token 预算 |
 | [`learning/grpo_core.py`](src/coding_agent_rl/learning/grpo_core.py)、[`scripts/grpo_harness.py`](scripts/grpo_harness.py) | GRPO 的优势、损失、重要性采样修正，以及单卡训练流程 |
 | [`exposure.py`](src/coding_agent_rl/exposure.py)、[`reward_strength.py`](src/coding_agent_rl/reward_strength.py)、[`selection.py`](src/coding_agent_rl/selection.py) | 测试接触分析、奖励强度审计、候选补丁挑选 |

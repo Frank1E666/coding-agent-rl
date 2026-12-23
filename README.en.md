@@ -34,11 +34,11 @@ Any OpenAI-compatible endpoint works. The command runs on a copy and only writes
 python -m pip install -e .
 export LLM_API_KEY=...
 python -m coding_agent_rl fix --repo path/to/repo --issue "total() drops the first price" \
-  --test "python -m pytest -q" --base-url https://.../v1 --model <model> --allow-local-execution
+  --test "python -m pytest -q" --base-url https://.../v1 --model <model> --environment bubblewrap
 git -C path/to/repo apply "$PWD/fix.patch"
 ```
 
-`--allow-local-execution` lets the commands the model writes run on this machine. Without it they run in Docker; pass an image with your dependencies as `--docker-image`.
+The commands the model writes, and the grader, run in a bubblewrap sandbox: no network, no home directory, and only the copy of the repository is writable. It needs Linux and the `bubblewrap` package. Elsewhere leave the flag out to use Docker, and pass an image with your dependencies as `--docker-image`.
 
 Without a model, `python -m coding_agent_rl demo --output runs/demo` runs scripted repairs on three bundled repositories and writes an HTML report.
 
@@ -71,7 +71,7 @@ flowchart LR
 - The evaluation is 96 synthetic bugs in 4 repositories. It is not a SWE-bench score and cannot be compared with one.
 - The pass rates above were measured with the grader's tests visible; the dark part of each bar is a lower bound that does not depend on them. The re-evaluation in the new environment has a [frozen protocol](docs/EXPERIMENT_SEALED_ROUND14.md) and has not run yet.
 - One or two seeds per training setup.
-- Local execution is not a security sandbox.
+- The GPU containers used for training forbid namespaces. There commands run as `nobody` behind file permissions, which is not a security sandbox.
 
 ## Code
 
