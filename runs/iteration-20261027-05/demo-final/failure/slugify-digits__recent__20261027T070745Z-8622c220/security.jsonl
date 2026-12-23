@@ -1,5 +1,0 @@
-{"event_id": "e0001", "tool": "read_file", "decision": {"policy": "restricted", "allowed": true, "rule": "tool_allowed"}}
-{"event_id": "e0002", "tool": "edit_file", "decision": {"policy": "restricted", "allowed": true, "rule": "tool_allowed"}}
-{"event_id": "e0003", "tool": "edit_file", "decision": {"policy": "restricted", "allowed": true, "rule": "tool_allowed"}}
-{"event_id": "e0004", "tool": "public_test", "decision": {"policy": "restricted", "allowed": true, "rule": "tool_allowed"}}
-{"event_id": "e0005", "tool": "diff", "decision": {"policy": "restricted", "allowed": true, "rule": "tool_allowed"}}

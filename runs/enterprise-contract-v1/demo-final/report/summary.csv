@@ -1,2 +1,0 @@
-﻿group_id,strategy,provider,model,split,evidence_kind,attempted,graded,pending_or_ungraded,infrastructure_errors,official_empty_patches,successes,success_rate,matched_tasks_and_repetition_labels,invalid_budget_attempts,comparison_valid,input_tokens,output_tokens,total_tokens,mean_tokens,total_cost_usd,cost_per_success_usd,mean_elapsed_seconds
-e865244747,recent,scripted,scripted-smoke-v1,dev,scripted_smoke,2,2,0,0,0,1,0.5,True,0,True,36353,631,36984,18492.0,,,0.37436499999967054

@@ -105,7 +105,7 @@ def test_budget_overrun_success_does_not_become_fixed_budget_win(tmp_path):
     "missing_input", "negative_cancel", "null_requests", "missing_requests", "status_unknown",
 ])
 def test_saved_request_ledger_controls_summary_and_pair(tmp_path, case):
-    cases = Path(__file__).resolve().parents[1] / "runs" / "iteration-20261027-06" / "cases"
+    cases = Path(__file__).resolve().parent / "fixtures" / "request-ledger-cases"
     source = "valid" if case in {"missing_requests", "status_unknown"} else case
     saved = json.loads((cases / source / "result.json").read_text(encoding="utf-8"))
     baseline = result(tmp_path, "recent", resolved=False)

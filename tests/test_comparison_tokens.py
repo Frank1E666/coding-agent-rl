@@ -9,7 +9,7 @@ from coding_agent_rl.report import aggregate, generate_report
 
 
 def saved_run(tmp_path, strategy):
-    source = Path(__file__).resolve().parents[1] / "runs/iteration-20261027-06/cases/valid/result.json"
+    source = Path(__file__).resolve().parent / "fixtures/request-ledger-cases/valid/result.json"
     run = json.loads(source.read_text(encoding="utf-8"))
     run["strategy"] = run["config"]["strategy"] = strategy
     run["_result_path"] = str(tmp_path / strategy / "result.json")
