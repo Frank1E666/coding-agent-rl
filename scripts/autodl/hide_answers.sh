@@ -8,12 +8,17 @@
 # from it before it closes anything again.
 ANSWERS_CLOSED=$AGENT/closed_dirs.txt
 
-answer_dirs() {  # answer_dirs <current round>: what shows a hidden test, the original source or an earlier repair
+answer_dirs() {  # answer_dirs <current round>: every directory under AGENT that a rollout does not need
+  # The list says what stays open. Unsealed tasks, sources, uploads, earlier code trees and rollouts are
+  # closed without being named, and so is whatever a later round leaves behind.
   local dir
-  printf '%s\n' "$AGENT/swesmith" "$AGENT/swesmith-src" "$AGENT/incoming" "$CODE/docs" "$CODE/tasks" "$CODE/tests"
-  for dir in "$CODE".*/ "$AGENT"/work/*/; do
+  printf '%s\n' "$CODE/docs" "$CODE/tasks" "$CODE/tests"
+  for dir in "$AGENT"/*/ "$AGENT"/work/*/; do
     dir=${dir%/}
-    case "$(basename "$dir")" in "$1"|home|\*) ;; *) printf '%s\n' "$dir";; esac
+    case "${dir#"$AGENT"/}" in
+      coding-agent-rl|swesmith-sealed|venvs|interp|python|tokenizers|work|work/home|"work/$1") ;;
+      *) printf '%s\n' "$dir";;
+    esac
   done
 }
 
