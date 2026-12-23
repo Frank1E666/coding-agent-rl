@@ -8,7 +8,7 @@
 - 项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
 
 **评测环境**：
-- 发现并修复测试泄漏：前十三轮的 agent 工作区里有评分用的测试，虚拟环境里还装着没有缺陷的原包。`seal_tasks.py` 把会暴露缺陷的测试和它们的副本移走，只在评分时还原，并删掉原包源码；278 道题用 harness 逐题核对，整个工作区里没有只在有缺陷代码上失败的测试或示例。
+- 发现并修复测试泄漏：前十三轮的 agent 工作区里有评分用的测试，虚拟环境里还装着没有缺陷的原包。`seal_tasks.py` 把会暴露缺陷的测试和它们的副本移走，只在评分时还原，并删掉原包源码；278 道题用 harness 逐题核对，工作区里的测试和文档没有一个只在有缺陷的代码上失败（被修源码自己的 docstring 除外）。
 - 封存不改变评分：`replay_sealed_grades.py` 重放留出集的历史补丁，137 份通过的和抽取的 300 份失败的，判定全部不变。
 - 运行封存任务的驱动脚本把原任务、干净源码、数据包、仓库文档和历史 rollout 改成对 `nobody` 不可读，被强行终止后由下一轮恢复权限（`hide_answers.sh`）。
 - 按"第一次接触测试"切开历史轨迹重算各轮比较：SFT 的提升成立，GRPO 的提升在第五、八、十轮成立，其中第五轮的下界只有 +0.13（`exposure_report.py`、[TEST_VISIBILITY.md](docs/TEST_VISIBILITY.md)）。

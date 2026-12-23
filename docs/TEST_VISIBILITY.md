@@ -60,7 +60,7 @@ python scripts/exposure_report.py --compare docs/data/test_visibility/pools.json
 
 ## 怎样修
 
-`scripts/seal_tasks.py` 从现有任务生成新的任务集。原则只有一条：**agent 能看到的任何东西，都不应当只在有缺陷的代码上失败。**
+`scripts/seal_tasks.py` 从现有任务生成新的任务集。原则只有一条：**agent 能看到的测试和文档，都不应当只在有缺陷的代码上失败。** 唯一的例外是被修源码自己的 docstring，它们是代码的一部分，保留原样。
 
 1. **移走失败的测试。** 用语法树找到会因缺陷失败的测试函数，连同装饰器、上方的注释，以及只有它用到的数据和辅助函数一起删除。同一文件里的其他测试保留，agent 仍然可以做回归检查。SWE-smith 官方删除整个文件，在只有一个测试文件的仓库里，agent 会一个测试都不剩。
 2. **移走它们的副本。** 包括构建时生成的 `*.egg-info`（里面有整份 README）、`.orig` 之类的备份文件，以及 tomli 的 `tests/data/`。tomli 的那个测试只是遍历这个目录，每个输入旁边就放着预期结果，文件本身就是测试。
@@ -82,7 +82,8 @@ python scripts/exposure_report.py --compare docs/data/test_visibility/pools.json
 - 逐题结果，包括移走了什么，在 [`sealing.jsonl`](data/test_visibility/sealing.jsonl)。
 - 评分结果没有变：用 `scripts/replay_sealed_grades.py` 重放留出集上的历史补丁，137 份互不相同的通过补丁全部判通过，随机抽取的 300 份失败补丁全部判失败。
 
-**还剩两处没有封住。**
+**还剩三处没有封住。**
+- **被修源码的 docstring 示例。** 17 道 voluptuous 训练题里，docstring 的示例会在有缺陷的代码上失败，agent 用 doctest 跑一遍源码就能看到。留出题里没有这种情况。
 - **tomli 已经并入 Python 标准库**，叫 `tomllib`。24 道 tomli 题里有 15 道，缺陷改掉的原始代码都能在解释器里找到。pytest 自己要用它，删不掉。所以新环境里的结果会另外给出去掉 tomli 之后的数字。
 - **训练用的 GPU 容器里只有文件权限这一层隔离。** 私有验证器和同一个池里其他尝试的工作区，与 agent 的命令属于同一个用户，理论上可读。运行期间，原任务、原始源码、历史 rollout 和仓库文档都改成不可读，评测后再扫描指向工作区以外的命令，逐条人工查看。在允许创建命名空间的机器上，可以改用 [bubblewrap 沙箱](../src/coding_agent_rl/sandbox.py)。
 
