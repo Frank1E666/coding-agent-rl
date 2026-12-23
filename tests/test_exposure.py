@@ -145,3 +145,15 @@ def test_the_published_document_matches_the_published_counts():
     wrong = sum(p.get("passed, unresolved", 0) + p.get("not passed, resolved", 0) for p in six)
     total = sum(v for p in six for k, v in p.items() if k != "auc")
     assert (total, wrong) == (4606, 1) and "4,606" in text
+
+
+def test_the_published_sealing_result_matches_the_document():
+    root = Path(__file__).resolve().parents[1]
+    rows = [json.loads(line) for line in (root / "docs/data/test_visibility/sealing.jsonl").read_text().splitlines()]
+    sealed = [row for row in rows if row["ok"]]
+    assert (len(rows), len(sealed), sum(row["split"] == "eval" for row in sealed)) == (288, 278, 96)
+    assert all(row["public_test_ok"] and row["bug_resolved"] is False and row["original_resolved"] for row in sealed)
+    assert {row["reason"] for row in rows if not row["ok"]} == {"the bug is in a file the agent may not edit"}
+    visible = sorted(row["visible_tests"] for row in sealed)
+    assert (visible[0], visible[len(visible) // 2]) == (9, 121)
+    assert sum(row["rule"] == "failing tests" for row in sealed) == 277
