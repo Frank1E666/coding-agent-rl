@@ -137,5 +137,5 @@ python scripts/compare_harnesses.py report --input runs/compare-qwen3.8-flash [r
 2. **回复被截断时没有说明。** 思考用完 8,192 token 的输出上限后，回复是空的，harness 只说"请返回一个 JSON 对象"。模型不知道原因，从头再想一遍，再次截断，连续三次后被判定卡住。`qwen3.8-flash` 的 3 次卡住都是这样。
 3. **解析太严。** 4% 到 5% 的步骤是无效动作，其中六成是"先说一段话，再给出正确的 JSON"，白白浪费一次调用。严格格式是为小模型训练定的，对这类模型没有必要。
 
-针对这三点加了两个选项，`history_reasoning=keep` 和 `reply_format=tolerant`，默认关闭，已有实验和冻结的协议不受影响。它们有没有用还没有测过。改法是看过留出题的失败之后想出来的，所以验证要用训练题，协议另写。
+针对这三点加了两个选项，`history_reasoning=keep` 和 `reply_format=tolerant`，默认关闭，已有实验和冻结的协议不受影响。它们有没有用还没有测过。改法是看过留出题的失败之后想出来的，所以验证要用训练题，[协议](EXPERIMENT_THINKING_HARNESS.md)已经冻结，还没有运行。
 
