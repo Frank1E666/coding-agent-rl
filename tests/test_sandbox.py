@@ -51,7 +51,7 @@ def test_commands_change_the_workspace_copy_and_nothing_else(env):
     assert not any(Path(name).exists() for name in ("/usr/made", "/etc/made", "/tmp/made"))
     # Only /tmp outlives a command, as in a container: agents put reproduction scripts there.
     assert "No such file" in shell(env, "ls /etc/made")["output"]
-    assert shell(env, "ls /tmp")["output"].split() == ["made"]
+    assert "made" in shell(env, "ls /tmp")["output"].split()   # next to mount points, if an interpreter lives under /tmp
     scratch = env.scratch
     env.close()
     assert not scratch.exists()
