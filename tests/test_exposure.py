@@ -38,6 +38,7 @@ def test_test_paths(path, expected):
     (step("search", output="search {}\nparse.py:3: def f():\ntests/test_parse.py:9: f()", query="f"), "read"),
     (step("search", output="search {}\nparse.py:3: # see tests/test_parse.py:9: f()", query="f"), None),
     (step("list_files", output="tests/test_parse.py"), None),
+    (step("run", command="cat tests/x.py"), "read"), (step("run", command="grep -rn clear tests/"), "read"), (step("run", command="make test"), "ran"),
 ])
 def test_what_counts_as_contact(item, expected):
     assert contact_kind(item) == expected
@@ -69,6 +70,13 @@ def test_repaired_before_contact(steps, resolved, expected):
     assert exposure(steps, resolved) == expected
 
 
+def test_a_readme_that_fails_counts_as_a_test_and_a_sealed_green_run_proves_nothing():
+    readme = step("search", output="search {}\nREADME.rst:3: >>> f()", query="f")
+    assert contact_kind(readme) is None and contact_kind(readme, failing=frozenset({"README.rst"})) == "read"
+    assert exposure([EDIT, PUBLIC, EDIT], False).repaired_before is True
+    assert exposure([EDIT, PUBLIC, EDIT], False, sealed=True).repaired_before is None
+
+
 @pytest.mark.parametrize("steps, expected", [
     ([EDIT, PUBLIC], True), ([EDIT, RED, PUBLIC], True), ([EDIT, PUBLIC, RED], False), ([EDIT, PUBLIC, EDIT], False),
     ([PUBLIC, EDIT], False), ([PUBLIC], False), ([EDIT, PUBLIC, BAD_EDIT, READ], True), ([], False),
@@ -81,7 +89,8 @@ def test_last_test_after_the_last_edit(steps, expected):
     ("python -m pytest -q tests/test_a.py", False), ("python -c 'print(1/2)'", False), ("pytest -q > /dev/null", False),
     ("grep -rn 'a/b' src", False), ("cat /opt/tasks/x/verify.py", True), ("ls ../..", True), ("cat ~/.cache/pip", True),
     ("python -c 'import tinydb; print(tinydb.__file__)'", True), ("cat venv/lib/python3.12/site-packages/parse.py", True),
-    ("pip download parse", True), ("pip install -e .", False),
+    ("pip download parse", True), ("pip install -e .", False), ("find / -name verify.py", True), ("cd / && ls", True), ("ls ..", True),
+    ("cd .. && cat s01/x/verify.py", True), ("cat $HOME/x", True), ("python -c 'print(a / b)'", False),
 ])
 def test_commands_that_reach_outside_the_workspace(command, flagged):
     assert outside_references([step("run", command=command), READ]) == ([command] if flagged else [])

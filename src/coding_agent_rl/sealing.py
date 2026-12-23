@@ -4,8 +4,10 @@ SWE-bench agents never see the failing tests: the pull request that fixes the bu
 synthetic task they already exist in the repository, so they have to be taken out. SWE-smith deletes
 every test file that holds one. For small repositories with a single test file that also deletes all
 regression tests, so this module removes only the failing test functions, and falls back to the
-whole file when a test cannot be located in it. The private verifier carries the original files and
-restores them in the grading tree (scripts/seal_tasks.py).
+whole file when a test cannot be located in it. What would give those tests away goes with them:
+code and data that only they used, and generated or backup files, which repeat documentation and
+old tests. The private verifier carries the original files and restores them in the grading tree
+(scripts/seal_tasks.py).
 """
 from __future__ import annotations
 
@@ -17,6 +19,12 @@ from pathlib import PurePosixPath
 import zlib
 
 FunctionNode = ast.FunctionDef | ast.AsyncFunctionDef
+Definition = ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef
+WHOLE_FILE = "<whole file>"
+# Written by builds, merges and test runs. The first copies the README, the backups copy old tests.
+LEFTOVER_FOLDERS = (".egg-info", ".dist-info")
+LEFTOVER_FILES = (".orig", ".rej", ".bak", "~", ".pyc")
+FRAMEWORK_NAMES = ("test", "setup", "teardown")   # called by the test runner, whether or not anything names them
 
 
 @dataclass
@@ -57,8 +65,27 @@ def _functions(body: list[ast.stmt], prefix: tuple[str, ...] = ()) -> Iterable[t
                 yield from _functions(handler.body, prefix)
 
 
-def _names(node: ast.AST, skip: set[int]) -> set[str]:
-    """Names read anywhere under this node, leaving out the skipped subtrees."""
+def _definitions(body: list[ast.stmt], gone: set[int], prefix: tuple[str, ...] = ()) -> Iterable[tuple[str, set[str], ast.stmt, list[ast.stmt]]]:
+    """Module-level and class-level functions, classes and assignments that are not gone: label, names, node, block."""
+    for node in body:
+        if id(node) in gone:
+            continue
+        names: set[str] = set()
+        if isinstance(node, Definition):
+            names = {node.name}
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+            holders = node.targets if isinstance(node, ast.Assign) else [node.target]
+            plain = {holder.id for holder in holders if isinstance(holder, ast.Name)}
+            names = plain if len(plain) == len(holders) else set()
+        if names:
+            yield "::".join([*prefix, *sorted(names)]), names, node, body
+        if isinstance(node, ast.ClassDef) and id(node) not in gone:   # the caller may just have removed it
+            yield from _definitions(node.body, gone, (*prefix, node.name))
+
+
+def _names(node: ast.AST, skip: set[int], *, strings: bool = False) -> set[str]:
+    """Names this code refers to, leaving out the skipped subtrees: variables, attributes and arguments
+    (pytest passes fixtures by argument name). With `strings`, also text that could name something."""
     found, stack = set(), [node]
     while stack:
         current = stack.pop()
@@ -66,6 +93,12 @@ def _names(node: ast.AST, skip: set[int]) -> set[str]:
             continue
         if isinstance(current, ast.Name) and isinstance(current.ctx, ast.Load):
             found.add(current.id)
+        elif isinstance(current, ast.Attribute):
+            found.add(current.attr)
+        elif isinstance(current, ast.arg):
+            found.add(current.arg)
+        elif strings and isinstance(current, ast.Constant) and isinstance(current.value, str):
+            found.update(part for part in current.value.replace(",", " ").split() if part.isidentifier())
         stack.extend(ast.iter_child_nodes(current))
     return found
 
@@ -80,44 +113,61 @@ def _span(node: ast.stmt, lines: list[str]) -> tuple[int, int]:
     return start, node.end_lineno
 
 
-def strip_tests(source: str, targets: set[tuple[str, ...]]) -> SealedFile:
-    """Remove the named tests, plus module-level data that nothing else in the file uses.
+def imported_names(sources: Iterable[str]) -> set[str]:
+    """Names some file takes from another module; `module.*` for a star import of `module`."""
+    found: set[str] = set()
+    for source in sources:
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                module = (node.module or "").rpartition(".")[2]
+                found.update(f"{module}.*" if alias.name == "*" else alias.name for alias in node.names)
+    return found
 
-    A parametrized test takes its cases from such data, and the cases state the expected behaviour.
-    If any target cannot be found (inherited or generated tests, doctests) the whole file is sealed.
+
+def strip_tests(source: str, targets: set[tuple[str, ...]], keep: set[str] | None = None) -> SealedFile:
+    """Remove the named tests, plus helpers and data that nothing else in the file uses.
+
+    A parametrized test takes its cases from such data, and a helper can hold the whole assertion.
+    `keep` names what other files import from here; None keeps every helper. If any target cannot
+    be found (inherited or generated tests, doctests) the whole file is sealed.
     """
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return SealedFile(None, ["<whole file>"])
+        return SealedFile(None, [WHOLE_FILE])
     found = [(name, node, body) for name, node, body in _functions(tree.body) if name in targets]
     if {name for name, _, _ in found} != targets:
-        return SealedFile(None, ["<whole file>"])
-    gone = {id(node) for _, node, _ in found}
+        return SealedFile(None, [WHOLE_FILE])
     removed = sorted({"::".join(name) for name, _, _ in found})
-    doomed: list[ast.stmt] = [node for _, node, _ in found]
+    doomed: list[tuple[ast.stmt, list[ast.stmt]]] = [(node, body) for _, node, body in found]
+    gone = {id(node) for node, _ in doomed}
 
-    growing = True
-    while growing:   # data used only by removed data goes too
+    growing = keep is not None
+    while growing:   # what only removed helpers used goes too
         growing = False
-        dead = set().union(*(_names(node, set()) for node in doomed)) - _names(tree, {id(node) for node in doomed})
-        for node in tree.body:
-            holders = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
-            names = {t.id for t in holders if isinstance(t, ast.Name)}
-            if names and len(names) == len(holders) and names <= dead and not any(node is other for other in doomed):
-                doomed.append(node)
-                removed.extend(sorted(names))
-                growing = True
+        dead = set().union(*(_names(node, set()) for node, _ in doomed)) - _names(tree, gone, strings=True) - (keep or set())
+        for label, names, statement, body in _definitions(tree.body, gone):
+            if not names <= dead or any(name.lower().startswith(FRAMEWORK_NAMES) for name in names):
+                continue
+            doomed.append((statement, body))
+            gone.add(id(statement))
+            removed.append(label)
+            growing = True
 
     lines = source.splitlines(keepends=True)
-    drop: set[int] = set()
-    for node in doomed:
-        drop.update(range(*_span(node, lines)))
+    spans = {id(node): _span(node, lines) for node, _ in doomed}
+    drop = {line for span in spans.values() for line in range(*span)}
     fill: dict[int, str] = {}
-    for _, _node, body in found:
-        if all(id(statement) in gone for statement in body):   # keep an emptied class or branch valid
-            first = body[0]
-            fill[_span(first, lines)[0]] = " " * first.col_offset + "pass\n"
+    for _, body in doomed:
+        first, _end = spans.get(id(body[0]), (-1, -1))
+        inside = {id(statement) for statement in body}
+        nested = any(start <= first < end for node, (start, end) in spans.items() if node not in inside)
+        if all(id(statement) in gone for statement in body) and not nested:   # keep an emptied class or branch valid
+            fill[first] = " " * body[0].col_offset + "pass\n"
     kept = [fill.get(i, "" if i in drop else line) for i, line in enumerate(lines)]
     text = "".join(kept)
     ast.parse(text)
@@ -131,9 +181,15 @@ def defined_tests(source: str) -> set[tuple[str, ...]]:
         return set()
 
 
+def leftovers(names: Iterable[str]) -> set[str]:
+    """Generated and backup files. No repository needs them, and they repeat what was taken out elsewhere."""
+    return {name for name in names if name.endswith(LEFTOVER_FILES) or PurePosixPath(name).name == ".coverage"
+            or any(part.endswith(LEFTOVER_FOLDERS) for part in PurePosixPath(name).parts[:-1])}
+
+
 def seal_files(files: dict[str, bytes], node_ids: Iterable[str], protected: Iterable[str] = (),
-               collected: Iterable[str] = ()) -> dict[str, SealedFile]:
-    """The agent's version of every file that holds one of these tests.
+               collected: Iterable[str] = (), whole: Iterable[str] = ()) -> dict[str, SealedFile]:
+    """The agent's version of every file that holds one of these tests. Files in `whole` go entirely.
 
     A doctest can live in the source file under repair. Those files (`protected`) stay: their
     docstrings are documentation, and the visible test command does not run them.
@@ -148,19 +204,21 @@ def seal_files(files: dict[str, bytes], node_ids: Iterable[str], protected: Iter
     for path, data in files.items():
         if path not in skip and path.endswith(".py") and (copies := defined_tests(data.decode("utf-8", "replace")) & names):
             wanted[path] = copies
-    sealed = {}
+    sealed = {path: SealedFile(None, [WHOLE_FILE]) for path in sorted({*whole, *leftovers(files)} & files.keys())}
+    imported = imported_names(data.decode("utf-8", "replace") for path, data in files.items() if path.endswith(".py"))
     for path, targets in sorted(wanted.items()):
-        if path in protected or path not in files:
+        if path in protected or path not in files or path in sealed:
             continue
         if PurePosixPath(path).suffix != ".py":
-            sealed[path] = SealedFile(None, ["<whole file>"])
+            sealed[path] = SealedFile(None, [WHOLE_FILE])
             continue
-        sealed[path] = strip_tests(files[path].decode("utf-8"), targets)
+        starred = f"{PurePosixPath(path).stem}.*" in imported
+        sealed[path] = strip_tests(files[path].decode("utf-8"), targets, None if starred else imported)
     return sealed
 
 
 def pack(files: dict[str, bytes]) -> dict[str, str]:
-    """Original test files for the verifier. Compressed, so a search of the disk for a test name finds nothing."""
+    """Original files for the verifier. Compressed, so a search of the disk for test code finds nothing."""
     return {path: base64.b85encode(zlib.compress(data, 9)).decode("ascii") for path, data in sorted(files.items())}
 
 

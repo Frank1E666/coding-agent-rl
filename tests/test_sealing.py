@@ -4,11 +4,11 @@ import textwrap
 
 import pytest
 
-from coding_agent_rl.sealing import by_file, pack, seal_files, split_node_id, strip_tests, unpack
+from coding_agent_rl.sealing import by_file, imported_names, pack, seal_files, split_node_id, strip_tests, unpack
 
 
-def strip(source, *names):
-    sealed = strip_tests(textwrap.dedent(source), {tuple(name.split("::")) for name in names})
+def strip(source, *names, keep=frozenset()):
+    sealed = strip_tests(textwrap.dedent(source), {tuple(name.split("::")) for name in names}, keep)
     if sealed.text is not None:
         ast.parse(sealed.text)
     return sealed
@@ -99,6 +99,72 @@ def test_data_only_the_removed_test_used_goes_too():
     assert sealed.removed == ["test_gone", "CASES", "RAW"]
 
 
+HELPERS = """\
+    import pytest
+
+    class Counter:
+        def go(self): return "counted for the removed test only"
+
+    def check(x):
+        assert x == "the whole expectation"
+
+    def shared(x):
+        assert x
+
+    @pytest.fixture
+    def answer():
+        return "from a fixture"
+
+    @pytest.fixture
+    def named_in_text():
+        return 1
+
+    class TestA:
+        limits = [41, 42]
+
+        def _raises(self):
+            assert "expected message"
+
+        def setup_method(self):
+            pass
+
+        def test_gone(self, answer, named_in_text):
+            self.setup_method()
+            check(Counter().go())
+            shared(self.limits)
+            self._raises()
+
+        @pytest.mark.usefixtures("named_in_text")
+        def test_kept(self):
+            shared(1)
+    """
+
+
+def test_helpers_only_the_removed_test_used_go_too():
+    sealed = strip(HELPERS, "TestA::test_gone")
+    for secret in ("counted for", "whole expectation", "from a fixture", "41", "expected message"):
+        assert secret not in sealed.text
+    for kept in ("def shared", "def named_in_text", "def setup_method", "def test_kept"):
+        assert kept in sealed.text
+    assert sealed.removed == ["TestA::test_gone", "Counter", "check", "answer", "TestA::limits", "TestA::_raises"]
+
+
+def test_helpers_other_files_import_stay():
+    assert "def check" in strip(HELPERS, "TestA::test_gone", keep={"check"}).text
+    assert "expected message" in strip(HELPERS, "TestA::test_gone", keep=None).text   # star-imported somewhere
+
+
+def test_a_class_emptied_by_a_helper_stays_valid():
+    sealed = strip("""\
+        class Tool:
+            def only(self): return "secret"
+
+        def test_gone(): assert Tool().only()
+        def test_kept(): assert Tool()
+        """, "test_gone")
+    assert "class Tool:\n    pass\n" in sealed.text and "secret" not in sealed.text
+
+
 def test_data_a_class_decorator_uses_stays():
     sealed = strip("""\
         import pytest
@@ -142,6 +208,24 @@ def test_seal_files_by_kind():
     assert set(sealed) == {"tests/test_a.py", "README.rst"}
     assert sealed["README.rst"].text is None
     assert sealed["tests/test_a.py"].text == "def test_y():\n    pass\n"
+
+
+def test_leftover_files_and_named_data_go_entirely():
+    files = {"pkg.egg-info/PKG-INFO": b">>> f()\n", "src/pkg.egg-info/SOURCES.txt": b"", "tests/test_a.py.orig": b"def test_x(): pass\n",
+             ".coverage": b"", "tests/data/case.json": b"{}", "tests/test_a.py": b"def test_y():\n    pass\n", "pkg/original.py": b"",
+             "docs/info.rst": b""}
+    sealed = seal_files(files, [], whole=["tests/data/case.json", "tests/data/absent.json"])
+    assert set(sealed) == {"pkg.egg-info/PKG-INFO", "src/pkg.egg-info/SOURCES.txt", "tests/test_a.py.orig", ".coverage", "tests/data/case.json"}
+    assert all(file.text is None for file in sealed.values())
+
+
+def test_imports_between_test_files():
+    names = imported_names(["from .helper import *\nfrom tests.core import check, Tool as T\n", "import os\n", "def broken(:\n"])
+    assert names == {"helper.*", "check", "Tool"}
+    helper = b"def check():\n    assert 'rule'\n\ndef test_x():\n    check()\n"
+    kept = seal_files({"tests/helper.py": helper, "tests/test_a.py": b"from .helper import *\n"}, ["tests/helper.py::test_x"])
+    alone = seal_files({"tests/helper.py": helper}, ["tests/helper.py::test_x"])
+    assert "rule" in kept["tests/helper.py"].text and "rule" not in alone["tests/helper.py"].text
 
 
 def test_originals_survive_packing_and_are_not_searchable():

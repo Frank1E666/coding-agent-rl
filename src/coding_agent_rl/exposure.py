@@ -10,6 +10,9 @@ The label of that earlier state is known without grading anything again:
 - no successful edit before the contact: the state is the unrepaired starting code, so it fails;
 - the first contact is a public_test call: that call ran the grader's own test files on the state.
 Anything else is `unknown`. It is counted as not repaired, so the reported rate is a lower bound.
+
+Tasks sealed by scripts/seal_tasks.py break the third rule: their public_test passes on the unrepaired
+code. Pass `sealed=True` for them, and such a state is unknown.
 """
 from __future__ import annotations
 
@@ -20,10 +23,14 @@ from pathlib import PurePosixPath
 import re
 
 EDIT_TOOLS = frozenset({"edit_file", "write_file", "replace_lines"})
-RUNNER = re.compile(r"\b(pytest|unittest|tox|nose|nosetests)\b")
+RUNNER = re.compile(r"\b(pytest|unittest|doctest|tox|nox|nose|nosetests|make\s+(?:test|check)|setup\.py\s+test)\b")
+PATH_LIKE = re.compile(r"[\w.-]*(?:/[\w.*-]*)+|[\w-]+\.\w+")
 HIT = re.compile(r"^(?P<path>[^:\n]+):\d+: ", re.MULTILINE)   # one search result line
 OUTSIDE = re.compile(r"""(?:^|[\s"'=(,;|&<>:])(/(?!dev/null\b)[\w.][\w./-]*|~/?[\w./-]*|(?:\.\./)+[\w./-]*)"""
-                     r"""|(site-packages|getsource|find_spec|__file__|\bpip3?\s+(?:show|download|cache)\b)""")
+                     r"""|(?:^|[\s"'=(])\.\.(?=$|[\s"');|&])"""                                       # the parent directory itself
+                     r"""|\b(?:cd|ls|find|tree|du|grep|rg|cat)\b[^;|&\n]*\s["']?/["']?(?=$|[\s;|&)])"""   # the root itself
+                     r"""|\$\{?(?:HOME|OLDPWD)\b"""
+                     r"""|(site-packages|getsource|find_spec|__file__|\bpip3?\s+(?:show|download|cache)\b)""", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -55,28 +62,37 @@ def _arguments(step: dict) -> dict:
         return {"path": found.group(1)} if found else {}
 
 
-def contact_kind(step: dict, search_output: Callable[[dict], str] | None = None) -> str | None:
+def contact_kind(step: dict, search_output: Callable[[dict], str] | None = None,
+                 failing: frozenset[str] = frozenset()) -> str | None:
     """"ran" or "read" if this step ran the tests or showed test code, else None.
 
     Listing file names does not count. `search_output` returns the full output of a search whose
-    recorded output was cut; without it the recorded part decides.
+    recorded output was cut; without it the recorded part decides. `failing` names further files
+    that hold a failing test, such as a README whose examples pytest runs.
     """
+    def shows(path: str) -> bool:
+        return is_test_path(path) or path.removeprefix("./") in failing
+
     tool = step["tool"]
-    if tool == "public_test" or (tool == "run" and RUNNER.search(step["args"])):
+    command = str(_arguments(step).get("command") or step["args"]) if tool == "run" else ""
+    if tool == "public_test" or RUNNER.search(command):
         return "ran"
-    if tool == "read_file" and step["ok"] and is_test_path(str(_arguments(step).get("path", ""))):
+    if tool == "read_file" and step["ok"] and shows(str(_arguments(step).get("path", ""))):
+        return "read"
+    if tool == "run" and any(shows(word) or {"test", "tests"} & {*word.split("/")} for word in PATH_LIKE.findall(command)):
         return "read"
     if tool == "search" and step["ok"]:
         output = search_output(step) if search_output else step["output"]
-        if any(is_test_path(hit["path"]) for hit in HIT.finditer(output)):
+        if any(shows(hit["path"]) for hit in HIT.finditer(output)):
             return "read"
     return None
 
 
-def exposure(steps: Sequence[dict], resolved: bool, search_output: Callable[[dict], str] | None = None) -> Exposure:
+def exposure(steps: Sequence[dict], resolved: bool, search_output: Callable[[dict], str] | None = None,
+             failing: frozenset[str] = frozenset(), sealed: bool = False) -> Exposure:
     contact, kind = None, "none"
     for index, step in enumerate(steps):
-        found = contact_kind(step, search_output)
+        found = contact_kind(step, search_output, failing)
         if found:
             contact, kind = index, found
             break
@@ -85,7 +101,7 @@ def exposure(steps: Sequence[dict], resolved: bool, search_output: Callable[[dic
         return Exposure(contact, kind, resolved)
     if not any(i < contact for i in edits):
         return Exposure(contact, kind, False)
-    if steps[contact]["tool"] == "public_test":
+    if steps[contact]["tool"] == "public_test" and not sealed:
         return Exposure(contact, kind, bool(steps[contact]["ok"]))
     return Exposure(contact, kind, None)
 
@@ -102,6 +118,7 @@ def outside_references(steps: Sequence[dict]) -> list[str]:
 
     File tools are confined to the workspace; `run` is not. A task's verifier and other attempts'
     workspaces belong to the same user on the GPU host, so permissions alone cannot rule this out.
+    A pattern cannot catch every way out (a path built in code, for one); it lists the plain ones.
     """
     return [str(_arguments(step).get("command") or step["args"]) for step in steps
             if step["tool"] == "run" and OUTSIDE.search(str(_arguments(step).get("command") or step["args"]))]
