@@ -7,7 +7,23 @@
 **更名**：
 - 项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
 
+**评测环境**：
+- 发现并修复测试泄漏：前十三轮的 agent 工作区里有评分用的测试，虚拟环境里还装着没有缺陷的原包。`seal_tasks.py` 把会暴露缺陷的测试移走，只在评分时还原，并删掉原包源码；278 道题用 harness 逐题核对。
+- 按"第一次接触测试"切开历史轨迹重算各轮比较：SFT 的提升成立，GRPO 的提升在第五、八、十轮成立（`exposure_report.py`、[TEST_VISIBILITY.md](docs/TEST_VISIBILITY.md)）。
+- 构建任务时要求缺陷在 agent 可编辑的文件里。10 道 gpxpy 训练题的缺陷在 `test.py` 里，agent 不能改测试，历史上 110 次尝试全部失败。
+- 断网设置不再拦截本机回环。此前 h11 的测试在正确的代码上也会失败，agent 调用 2,551 次 `public_test` 没有一次通过。留出集的 4 个仓库不受影响。
+
+**Agent**：
+- `coding-agent-rl fix`：在自己的仓库上运行 agent，工作在副本上，逐步打印动作，输出补丁。`run_task` 增加 `on_event` 回调。
+
+**分析与实验**：
+- 第十三轮 B：学习的验证器按冻结判据优于 finish 规则，+3.85，区间 [+1.68, +6.37]，但一条不用训练的规则得到同样的结果，它只学会了读最后一次测试结果。
+- 第十二轮：3B 学生对第八轮 −2.86，区间 [−7.29, +0.91]，未检测到差别。
+- 奖励强度审计：用部分修复和变异体在训练前预测哪些题的测试太弱，AUC 0.70，区间 [0.52, 0.85]，有作用但不强。
+- 第十四、十五轮的协议和驱动脚本：在封存后的环境里复评和重新训练，尚未运行。
+
 **文档**：
+- README 改为结果优先的一页，完整的结果表移到 [docs/RESULTS.md](docs/RESULTS.md)。
 - 主干只保留与当前方法有关的文档。第一阶段（2026 年 10 月）的逐日日志、验证记录和 `runs/` 产物移出主干，可在 `v0.4.1` 标签下查看，[项目历史](docs/HISTORY.md)改为一页摘要。测试用到的两组样例移到 `tests/fixtures/`。
 
 **工程**：
