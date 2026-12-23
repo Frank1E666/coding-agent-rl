@@ -15,7 +15,8 @@ it with `ours` measures those options alone.
 Every request is priced from the provider's usage record and appended to <output>/ledger.jsonl. Once
 the recorded total reaches --limit-yuan nothing more is sent; interrupted attempts leave no row and
 run again with the same command. Tasks are taken in a fixed random order, so a run that stops at the
-limit has covered a random subset. `report` with several directories averages over them per task.
+limit has covered a random subset. `report` with several directories averages over them per task, and
+uses the tasks that both agents attempted in every one of them.
 """
 from __future__ import annotations
 
@@ -325,6 +326,18 @@ def read_rows(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
 
 
+def complete_tasks(rows: list[dict], first: str, second: str) -> list[dict]:
+    """The rows of tasks that both agents attempted equally often in every run; a run that hit its limit leaves gaps."""
+    runs = {row["sample"][0] for row in rows}
+    seen: dict[str, dict[tuple, set[str]]] = {}
+    for row in rows:
+        if row["harness"] in {first, second}:
+            seen.setdefault(row["task_id"], {}).setdefault(row["sample"], set()).add(row["harness"])
+    whole = {task for task, samples in seen.items()
+             if {run for run, _ in samples} == runs and all(names == {first, second} for names in samples.values())}
+    return [row for row in rows if row["task_id"] in whole]
+
+
 def compare(rows: list[dict], first: str = OURS, second: str = MINI) -> dict:
     """Per-harness totals and paired differences (first minus second) over tasks both agents attempted."""
     grouped: dict[str, dict[str, list[dict]]] = {first: {}, second: {}}
@@ -397,7 +410,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "report":
         rows = [{**row, "sample": (index, row["sample"])} for index, folder in enumerate(args.input)
                 for row in read_rows(folder / "attempts.jsonl") if not row["task_id"].startswith(tuple(args.exclude_repo) or ("\0",))]
-        print(json.dumps(compare(rows, *args.pair), indent=1))
+        kept = complete_tasks(rows, *args.pair)
+        left_out = len({row["task_id"] for row in rows}) - len({row["task_id"] for row in kept})
+        print(json.dumps({**compare(kept, *args.pair), "tasks_left_out": left_out}, indent=1))
         return 0
     args.harness = args.harness or [OURS, MINI]
     if MINI in args.harness and args.upstream_repo is None:

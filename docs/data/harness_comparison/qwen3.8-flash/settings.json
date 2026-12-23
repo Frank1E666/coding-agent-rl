@@ -1,0 +1,59 @@
+{
+ "config": {
+  "strategy": "recent",
+  "history_format": "chat",
+  "decision_policy": "direct",
+  "loop_policy": "off",
+  "repeat_policy": "stop",
+  "revision_labels": "fixed",
+  "reflection_policy": "off",
+  "max_reflections": 1,
+  "reflection_max_output_tokens": 256,
+  "execution_policy": "sandbox",
+  "provider": "openai-compatible",
+  "model": "qwen3.8-flash",
+  "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+  "api_key_env": "DASHSCOPE_API_KEY",
+  "context_tokens": 480000,
+  "total_tokens": 50000000,
+  "max_output_tokens": 8192,
+  "min_action_output_tokens": 1024,
+  "read_memory_tokens": 1024,
+  "max_steps": 60,
+  "timeout_seconds": 300,
+  "command_memory_mb": 4096,
+  "tokenizer": "byte",
+  "temperature": 0.7,
+  "seed": 0,
+  "input_price_per_million": null,
+  "output_price_per_million": null,
+  "max_cost_usd": null,
+  "allow_local_execution": false,
+  "environment": "bubblewrap",
+  "docker_image": "python:3.11-slim",
+  "api_max_tokens_field": "max_completion_tokens",
+  "api_enable_thinking": true,
+  "api_logprobs": false,
+  "api_max_retries": 8,
+  "model_revision": "",
+  "device": "cuda",
+  "model_dtype": "bfloat16"
+ },
+ "prices": [
+  {
+   "max_input": 1000000,
+   "fresh_input": 0.8,
+   "cached_input": 0.16,
+   "output": 2.7
+  }
+ ],
+ "upstream": {
+  "version": "3.1.0",
+  "sha": "eea7bc9f9c5eed05a176203c4eb8734c95d26e1e",
+  "config": "src/minisweagent/config/benchmarks/swebench.yaml",
+  "litellm": "1.82.6"
+ },
+ "tasks": "eval.jsonl",
+ "command_timeout": 60,
+ "source_fingerprint": "5f7635fbfb9aa91ba1ff4734440154db2d4e5ca9c341a432cc6c08c165d1da2a"
+}

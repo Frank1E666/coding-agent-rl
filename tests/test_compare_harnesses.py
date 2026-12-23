@@ -95,6 +95,32 @@ def test_report_over_several_runs_and_without_a_repository(tmp_path, capsys):
     assert both["difference"]["resolved"]["mean"] == 0.0   # +0.5 on tomli, -0.5 on funcy
     assert report("--input", *folders, "--exclude-repo", "tomli")["difference"]["resolved"]["mean"] == -0.5
     assert report("--input", folders[0])["difference"]["resolved"]["mean"] == 0.5
+    # The second run stops at its limit before mini-SWE-agent's last attempt: that task leaves the pooled comparison.
+    (tmp_path / "b" / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in second[:-1]))
+    pooled = report("--input", *folders)
+    assert (pooled["tasks"], pooled["tasks_left_out"], pooled["difference"]["resolved"]["mean"]) == (1, 1, 0.5)
+    assert report("--input", folders[0])["tasks"] == 2
+
+
+def test_the_published_results_follow_from_the_published_attempts(capsys):
+    data, text = ROOT / "docs/data/harness_comparison", (ROOT / "docs/EXPERIMENT_HARNESS_COMPARISON.md").read_text(encoding="utf-8")
+
+    def interval(found, scale, digits):
+        parts = [f"{scale * value:+.{digits}f}" for value in (found["mean"], *found["ci95"])]
+        return "{} [{}, {}]".format(*parts).replace("-", "−")
+
+    for model, tasks in (("qwen3.8-flash", 61), ("qwen3.7-flash", 96)):
+        assert compare_harnesses.main(["report", "--input", str(data / model)]) == 0
+        report = json.loads(capsys.readouterr().out)
+        ours, mini, difference = report[OURS], report[MINI], report["difference"]
+        assert report["tasks"] == tasks and ours["ungraded"] == mini["ungraded"] == 0
+        assert f"{100 * ours['resolved']:.1f}% 对 {100 * mini['resolved']:.1f}%，{interval(difference['resolved'], 100, 1)}" in text
+        assert f"{ours['yuan']:.3f} 对 {mini['yuan']:.3f}" in text and interval(difference["yuan"], 1, 3) in text
+        assert interval(difference["input"], 1e-3, 0) in text and interval(difference["output"], 1e-3, 1) in text
+        assert f"{ours['yuan_per_resolved']:.3f} 对 {mini['yuan_per_resolved']:.3f}" in text
+    assert compare_harnesses.main(["report", "--input", str(data / "qwen3.8-flash"), str(data / "qwen3.7-flash")]) == 0
+    pooled = json.loads(capsys.readouterr().out)
+    assert pooled["tasks"] == 61 and interval(pooled["difference"]["resolved"], 100, 1) in text
 
 
 FIXED = "text.replace('[^a-z]+', '[^a-z0-9]+')"
