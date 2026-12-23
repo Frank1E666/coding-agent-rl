@@ -72,8 +72,8 @@ class TokenCounter:
         return count
 
     def messages(self, messages: list[dict[str, str]]) -> int:
-        # Plain role/content messages only; tool schemas and images are not used.
-        return 8 + sum(12 + self.count(m["role"]) + self.count(m["content"]) for m in messages)
+        # Role, content and any earlier thinking sent back; tool schemas and images are not used.
+        return 8 + sum(12 + self.count(m["role"]) + self.count(m["content"]) + self.count(m.get("reasoning_content", "")) for m in messages)
 
     @property
     def description(self) -> str:

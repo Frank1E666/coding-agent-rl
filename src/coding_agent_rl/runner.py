@@ -19,7 +19,7 @@ from .environment import DockerEnvironment, EnvironmentError, LocalEnvironment, 
 from .evaluation import evidence_kind
 from .integrity import patch_signals
 from .loop_control import ReadLoopMonitor
-from .models import ModelError, OpenAICompatibleModel, ScriptedModel, parse_action
+from .models import ModelError, OpenAICompatibleModel, ScriptedModel, parse_action, single_action
 from .reflection import EvidenceNote, ReflectionNote, evidence_note, reflection_messages, reflection_trigger
 from .schema import Event, RunConfig, Task
 from .tasks import smoke_actions
@@ -297,9 +297,15 @@ class _Attempt:
                                       "output": source.output[offset:offset + limit]}, ensure_ascii=False), "ok": True}
 
     def act(self, content: str) -> tuple[dict, dict, dict | None]:
+        tolerant = self.config.reply_format == "tolerant"
         try:
-            action = parse_action(content)
+            action = parse_action((tolerant and single_action(content)) or content)
         except ValueError as exc:
+            sent = self.call_records[-1]
+            if tolerant and sent["response"].get("finish_reason") == "length":
+                return {"tool": "invalid_action"}, {"ok": False, "output": (
+                    f"Your reply reached the output limit of {sent['requested_max_output_tokens']} tokens before an action was complete, "
+                    "so nothing was run. Think less this time, build on what you already worked out, and send one JSON action.")}, None
             return {"tool": "invalid_action"}, {"output": str(exc), "ok": False}, None
         if action["tool"] in {"finish", "remember", "recall"}:
             return action, self.internal_tool(action), None
@@ -393,7 +399,7 @@ class _Attempt:
             # calls between steps (summaries, reflections) never touch files.
             self.read_loop.begin_revision(self.revision)
             content = self.call(self.build_messages(), self.config.max_output_tokens, "agent")
-            actor_messages = self.call_records[-1]["messages"]
+            actor_messages, reply = self.call_records[-1]["messages"], self.call_records[-1]["response"]
             action_start = time.monotonic()
             action, outcome, decision = self.act(content)
             stuck = self.repeat_feedback(action, content, outcome)
@@ -402,7 +408,8 @@ class _Attempt:
                 self.revision = self.snapshot()
             event = Event(f"e{self.step:04d}", self.step, action, outcome["output"], self.revision, outcome["ok"],
                           time.monotonic() - action_start, model_content=content, revision_before=before,
-                          request_index=len(self.call_records))
+                          request_index=len(self.call_records),
+                          reasoning=reply.get("reasoning") if self.config.history_reasoning == "keep" else None)
             self.events.append(event)
             _append(self.run_dir / "trajectory.jsonl", event.to_dict())
             if self.on_event is not None:

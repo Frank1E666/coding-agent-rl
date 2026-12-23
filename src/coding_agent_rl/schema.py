@@ -19,9 +19,11 @@ class Event:
     model_content: str | None = None
     revision_before: str | None = None
     request_index: int | None = None
+    # The model's thinking before this reply, kept only when the run sends it back (history_reasoning="keep").
+    reasoning: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return {key: value for key, value in asdict(self).items() if key != "reasoning" or value is not None}
 
 
 @dataclass
@@ -43,6 +45,8 @@ class ModelResponse:
     prompt_token_digest: str | None = None
     # Input tokens the provider served from its prompt cache, when it reports them. Included in input_tokens.
     cached_input_tokens: int | None = None
+    # Text a thinking model produced before the reply, when the endpoint returns it. Billed in output_tokens.
+    reasoning: str | None = None
 
 
 @dataclass
@@ -70,6 +74,12 @@ class RunConfig:
     # fixed: event headers never change after recording, which keeps the history
     # append-only for prefix caching and packed training (docs/PREFIX_PACKING.md).
     revision_labels: str = "relabel"
+    # drop: the history holds only replies, so a thinking model starts its thinking over at every step.
+    # keep: its earlier thinking goes back as reasoning_content, as the providers of such models ask for.
+    history_reasoning: str = "drop"
+    # strict: a reply is one JSON action and nothing else, which is what the trained models learned.
+    # tolerant: prose around a single action is ignored, and a reply cut at the output limit is told so.
+    reply_format: str = "strict"
     reflection_policy: str = "off"
     max_reflections: int = 1
     reflection_max_output_tokens: int = 256
@@ -119,6 +129,12 @@ class RunConfig:
             raise ValueError("repeat_policy must be off, warn, or stop")
         if self.revision_labels not in {"relabel", "fixed"}:
             raise ValueError("revision_labels must be relabel or fixed")
+        if self.history_reasoning not in {"drop", "keep"}:
+            raise ValueError("history_reasoning must be drop or keep")
+        if self.history_reasoning == "keep" and self.history_format != "chat":
+            raise ValueError("history_reasoning=keep needs history_format=chat")
+        if self.reply_format not in {"strict", "tolerant"}:
+            raise ValueError("reply_format must be strict or tolerant")
         if self.reflection_policy not in {"off", "failure", "evidence"}:
             raise ValueError("reflection_policy must be off, failure, or evidence")
         if type(self.max_reflections) is not int or self.max_reflections < 1:

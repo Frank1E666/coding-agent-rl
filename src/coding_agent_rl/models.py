@@ -106,6 +106,8 @@ class OpenAICompatibleModel:
             cached = details.get("cached_tokens") if isinstance(details, dict) else None
         except (KeyError, IndexError, TypeError, ValueError):
             raise ModelError("Endpoint must return text content, a string model name when present, and non-negative integer prompt_tokens/completion_tokens; usage unknown") from None
+        message = data["choices"][0]["message"]
+        reasoning = message.get("reasoning_content") or message.get("reasoning")   # the two names endpoints use
         finish = data["choices"][0].get("finish_reason")
         token_ids = logprobs = digest = None
         if self.config.api_logprobs:
@@ -129,7 +131,8 @@ class OpenAICompatibleModel:
         return ModelResponse(content, input_tokens, output_tokens, "provider", actual_model,
                              completion_token_ids=token_ids, completion_logprobs=logprobs,
                              finish_reason=finish if isinstance(finish, str) else None, prompt_token_digest=digest,
-                             cached_input_tokens=cached if type(cached) is int and cached >= 0 else None)
+                             cached_input_tokens=cached if type(cached) is int and cached >= 0 else None,
+                             reasoning=reasoning if isinstance(reasoning, str) and reasoning else None)
 
     def _send(self, request: urllib.request.Request) -> bytes:
         """One billed completion. Only a refusal without a completion is sent again, never a request
@@ -179,6 +182,20 @@ class ScriptedModel:
             while text and self.counter.count(text) > max_output_tokens:
                 text = text[:-1]
         return ModelResponse(text, self.counter.messages(messages), self.counter.count(text), "scripted_estimate", self.name)
+
+
+def single_action(text: str) -> str | None:
+    """The one JSON action inside a reply that also holds prose, or None if there is none or more than one."""
+    decoder, found, position = json.JSONDecoder(), [], 0
+    while (start := text.find("{", position)) >= 0:
+        try:
+            value, position = decoder.raw_decode(text, start)
+        except json.JSONDecodeError:
+            position = start + 1
+            continue
+        if isinstance(value, dict) and isinstance(value.get("tool"), str) and value not in found:
+            found.append(value)
+    return json.dumps(found[0], ensure_ascii=False) if len(found) == 1 else None
 
 
 def parse_action(text: str) -> dict[str, Any]:
