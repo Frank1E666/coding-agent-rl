@@ -7,8 +7,9 @@ For each selected instance (see the SWE-smith dataset), this script:
   2. runs the instance's FAIL_TO_PASS/PASS_TO_PASS files on the clean tree
      twice and on the bug-applied tree once,
   3. admits the instance only if every FAIL_TO_PASS test passes on both clean
-     runs, at least one fails with the bug, outcomes repeat exactly, and the
-     package imports from the tree under test,
+     runs, at least one fails with the bug, outcomes repeat exactly, the
+     package imports from the tree under test, and the bug is in a file the
+     agent may edit,
   4. writes a coding-agent-rl task manifest: the bug-applied repository is the
      starting state and a private verifier re-runs the admitted tests.
 
@@ -192,6 +193,8 @@ def admit(instance: dict, clean: Path, venv: Path, plugin_dir: Path, output: Pat
         applied = run(["git", "apply", "--whitespace=nowarn", str(patch)], cwd=bug, check=False)
         if applied.returncode != 0:
             return {**record, "reason": "patch does not apply", "detail": applied.stderr[-500:]}
+        if any(_protected(name) for name in patch_files):   # the agent may not edit tests, so it could never repair this
+            return {**record, "reason": "the bug is in a protected file", "files": patch_files}
         g1 = run_tests(gold, venv, plugin_dir, files, name, timeout)
         g2 = run_tests(gold, venv, plugin_dir, files, name, timeout)
         b = run_tests(bug, venv, plugin_dir, files, name, timeout)

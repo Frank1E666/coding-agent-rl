@@ -23,7 +23,6 @@ import ast
 from collections import Counter
 import concurrent.futures
 import json
-import os
 from pathlib import Path
 import re
 import shutil
@@ -89,7 +88,7 @@ def seal(row: dict, source: Path, output: Path, whole_files: bool) -> dict:
     spec = read_spec(source / row["verifier"])
     files = _files(source / row["repo"])
     editable = row["metadata"]["editable"]
-    sealed = seal_files(files, spec["fail_to_pass"], protected=editable)
+    sealed = seal_files(files, spec["fail_to_pass"], protected=editable, collected=spec["files"])
     if whole_files:
         sealed = {name: SealedFile(None, ["<whole file>"]) for name in sealed}
     target = output / "tasks" / row["id"]
@@ -103,6 +102,7 @@ def seal(row: dict, source: Path, output: Path, whole_files: bool) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data if text is None else text.encode("utf-8"))
     spec["sealed"] = pack({name: files[name] for name in sealed})
+    spec["plugin_dir"] = str((output / "plugin").resolve())   # the unsealed tasks may be unreadable for the agent's user
     (target / "verify.py").write_text(VERIFIER.format(instance_id=row["id"], spec=json.dumps(spec)), encoding="utf-8")
     visible = visible_files(spec, sealed, editable)
     options = [part for part in row["test_command"] if part not in spec["files"]]
@@ -131,6 +131,10 @@ def check(row: dict, output: Path, patch: str) -> dict:
 
 
 def process(row: dict, source: Path, output: Path, patch: str) -> tuple[dict | None, dict]:
+    changed = [line[len("+++ b/"):] for line in patch.splitlines() if line.startswith("+++ b/")]
+    if not set(changed) <= set(row["metadata"]["editable"]):   # e.g. gpxpy tasks whose bug sits in test.py
+        return None, {"id": row["id"], "ok": False, "reason": "the bug is in a file the agent may not edit", "files": changed,
+                      "split": row["split"], "repo": row["metadata"]["source_repo"]}
     for whole_files in (False, True):
         sealed = seal(row, source, output, whole_files)
         report = {**check(sealed, output, patch), "rule": "whole files" if whole_files else "failing tests",
@@ -154,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     patches = {row["instance_id"]: row["patch"] for row in map(json.loads, args.instances.read_text().splitlines())}
     manifests = {split: args.tasks / f"{split}.jsonl" for split in ("train", "eval")}
     rows = [json.loads(line) for path in manifests.values() for line in path.read_text().splitlines()]
-    os.makedirs(args.output, exist_ok=True)
+    shutil.copytree(args.tasks / "plugin", args.output / "plugin", dirs_exist_ok=True)
     kept, reports = [], []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.workers) as pool:
         jobs = [pool.submit(process, row, args.tasks, args.output, patches[row["id"]]) for row in rows]
@@ -171,7 +175,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(report) + "\n" for report in sorted(reports, key=lambda r: r["id"])))
     print(json.dumps({"tasks": len(rows), "sealed": len(kept), "rules": dict(Counter(r["rule"] for r in reports if r["ok"])),
                       "without_visible_tests": sum(r["ok"] and r["visible_tests"] == 0 for r in reports),
-                      "rejected": sorted(r["id"] for r in reports if not r["ok"])}, indent=1))
+                      "rejected": {r["id"]: r.get("reason", "a check failed") for r in sorted(reports, key=lambda r: r["id"])
+                                   if not r["ok"]}}, indent=1))
     return 0
 
 

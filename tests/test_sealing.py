@@ -149,3 +149,13 @@ def test_originals_survive_packing_and_are_not_searchable():
     packed = pack(files)
     assert unpack(packed) == files
     assert "test_" not in packed["tests/test_a.py"]
+
+
+def test_a_copy_in_a_helper_module_is_removed_too():
+    # `from .helper import *` would bring the failing test back, and the agent could read it there.
+    files = {"tests/test_a.py": b"from .helper import *\n\ndef test_x():\n    assert 1\n",
+             "tests/helper.py": b"def test_x():\n    assert 'answer'\n\ndef tool():\n    return 1\n",
+             "tests/test_b.py": b"def test_x():\n    assert 'another test of that name'\n", "pkg.py": b"def test_x():\n    pass\n"}
+    sealed = seal_files(files, ["tests/test_a.py::test_x"], protected=["pkg.py"], collected=["tests/test_a.py", "tests/test_b.py"])
+    assert set(sealed) == {"tests/test_a.py", "tests/helper.py"}
+    assert sealed["tests/helper.py"].text.strip() == "def tool():\n    return 1"

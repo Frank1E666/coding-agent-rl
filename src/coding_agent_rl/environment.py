@@ -505,10 +505,13 @@ class LocalEnvironment:
             # Best effort, not a sandbox: well-behaved clients (pip, curl, wget,
             # git, requests) honour these, raw sockets do not. Blocks fetching
             # the upstream fix, a reward hack seen in large-scale code RL.
+            # Loopback stays open: test suites start local servers. Until round 13
+            # it was closed, and h11's public_test failed even on correct code.
             dead = "http://127.0.0.1:9"
             extra.update({name: dead for name in ("http_proxy", "https_proxy", "all_proxy",
                                                    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")})
-            extra.update(no_proxy="", NO_PROXY="", PIP_NO_INDEX="1", GIT_TERMINAL_PROMPT="0")
+            local = "localhost,127.0.0.1,::1"
+            extra.update(no_proxy=local, NO_PROXY=local, PIP_NO_INDEX="1", GIT_TERMINAL_PROMPT="0")
         elif policy is not None:
             raise EnvironmentError(f"unknown network_policy: {policy!r}")
         return _safe_env(extra)

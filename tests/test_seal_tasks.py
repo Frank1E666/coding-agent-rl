@@ -78,6 +78,7 @@ def test_seals_a_task_and_checks_it_through_the_harness(tmp_path, capsys):
     # Nothing under the output names the hidden test, the private verifier included in the search.
     spec = seal_tasks.read_spec(v2 / "tasks/demo.shape/verify.py")
     assert spec["fail_to_pass"] == ["test_shape.py::test_below"]
+    assert Path(spec["plugin_dir"]) == v2 / "plugin" and (v2 / "plugin" / f"{build.PLUGIN_MODULE}.py").is_file()
     assert "def test_below" not in (v2 / "tasks/demo.shape/verify.py").read_text()
     row = json.loads((v2 / "eval.jsonl").read_text())
     assert row["metadata"]["sealed"] == {"files": 1, "whole_files": 0}
@@ -125,3 +126,13 @@ def test_strip_installed_removes_the_local_package_and_keeps_the_rest(tmp_path):
     assert not (site / "shape").exists() and not (site / "single.py").exists()
     assert not list(site.rglob("*.pyc"))
     assert (site / "other/__init__.py").exists() and (site / "shape-1.dist-info/METADATA").exists()
+
+
+def test_a_bug_in_a_protected_file_is_rejected(tmp_path):
+    v1, v2 = tmp_path / "v1", tmp_path / "v2"
+    row = make_task(v1)
+    row["metadata"]["editable"] = ["other.py"]
+    (v1 / "eval.jsonl").write_text(json.dumps(row) + "\n")
+    seal_tasks.main(["--tasks", str(v1), "--instances", str(v1 / "instances.jsonl"), "--output", str(v2)])
+    assert (v2 / "eval.jsonl").read_text() == ""
+    assert "may not edit" in json.loads((v2 / "sealing.jsonl").read_text())["reason"]

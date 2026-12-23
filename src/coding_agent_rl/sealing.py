@@ -124,14 +124,32 @@ def strip_tests(source: str, targets: set[tuple[str, ...]]) -> SealedFile:
     return SealedFile(text, removed)
 
 
-def seal_files(files: dict[str, bytes], node_ids: Iterable[str], protected: Iterable[str] = ()) -> dict[str, SealedFile]:
+def defined_tests(source: str) -> set[tuple[str, ...]]:
+    try:
+        return {name for name, _, _ in _functions(ast.parse(source).body)}
+    except SyntaxError:
+        return set()
+
+
+def seal_files(files: dict[str, bytes], node_ids: Iterable[str], protected: Iterable[str] = (),
+               collected: Iterable[str] = ()) -> dict[str, SealedFile]:
     """The agent's version of every file that holds one of these tests.
 
     A doctest can live in the source file under repair. Those files (`protected`) stay: their
     docstrings are documentation, and the visible test command does not run them.
+
+    A test file can import its tests from a helper module (funcy's test_decorators.py does), so a
+    test of the same name is also removed from Python files outside `protected` and `collected`,
+    the files the task runs directly.
     """
+    wanted = by_file(node_ids)
+    names = set().union(*wanted.values()) if wanted else set()
+    skip = {*protected, *collected, *wanted}
+    for path, data in files.items():
+        if path not in skip and path.endswith(".py") and (copies := defined_tests(data.decode("utf-8", "replace")) & names):
+            wanted[path] = copies
     sealed = {}
-    for path, targets in sorted(by_file(node_ids).items()):
+    for path, targets in sorted(wanted.items()):
         if path in protected or path not in files:
             continue
         if PurePosixPath(path).suffix != ".py":
