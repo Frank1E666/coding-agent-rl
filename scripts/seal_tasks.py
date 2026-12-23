@@ -106,7 +106,7 @@ def seal(row: dict, source: Path, output: Path, whole_files: bool) -> dict:
     (target / "verify.py").write_text(VERIFIER.format(instance_id=row["id"], spec=json.dumps(spec)), encoding="utf-8")
     visible = visible_files(spec, sealed, editable)
     options = [part for part in row["test_command"] if part not in spec["files"]]
-    metadata = {**row["metadata"], "suite": "swesmith-local-v2-sealed",
+    metadata = {**row["metadata"], "suite": "swesmith-local-v2-sealed", "grader_paths": [spec["plugin_dir"]],
                 "sealed": {"files": len(sealed), "whole_files": sum(s.text is None for s in sealed.values())}}
     return {**row, "test_command": [*options, *visible] if visible else ["python", "-c", NO_TESTS], "metadata": metadata}
 

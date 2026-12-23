@@ -231,6 +231,7 @@ def admit(instance: dict, clean: Path, venv: Path, plugin_dir: Path, output: Pat
                              "editable": editable, "grading_scope": "editable_only",
                              # SWE-smith bugs live in public repos: block fetching the pristine upstream file.
                              "network_policy": "deny",
+                             "grader_paths": [str(plugin_dir)],   # what verify.py reads besides the environment
                              "exec_env": {"PATH": str(venv / "bin"), "PYTHONPATH": "{workspace}/src:{workspace}",
                                           # pytest-cov (repo addopts) writes outside the graded tree
                                           "COVERAGE_FILE": "{workspace}.coverage"},

@@ -148,7 +148,12 @@ def main(argv=None) -> int:
                     docker_ready = subprocess.run([docker, "info", "--format", "{{.ServerVersion}}"], capture_output=True, timeout=10).returncode == 0
                 except (OSError, subprocess.TimeoutExpired):
                     pass
-            print(json.dumps({"python": platform.python_version(), "git": bool(shutil.which("git")), "docker_installed": bool(docker), "docker_ready": docker_ready, "api_key_variable": config.api_key_env, "api_key_configured": bool(os.environ.get(config.api_key_env)), "model_configured": bool(config.model), "base_url_configured": bool(config.base_url), "note": "Doctor does not invoke a model or install anything."}, indent=2))
+            from .sandbox import bubblewrap_version
+            try:
+                sandbox = bubblewrap_version()
+            except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
+                sandbox = f"unavailable: {exc}"
+            print(json.dumps({"python": platform.python_version(), "git": bool(shutil.which("git")), "docker_installed": bool(docker), "docker_ready": docker_ready, "bubblewrap": sandbox, "api_key_variable": config.api_key_env, "api_key_configured": bool(os.environ.get(config.api_key_env)), "model_configured": bool(config.model), "base_url_configured": bool(config.base_url), "note": "Doctor does not invoke a model or install anything."}, indent=2))
             return 0
         if args.command == "fix":
             from .fix import fix_repository

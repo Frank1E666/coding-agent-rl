@@ -143,8 +143,8 @@ class RunConfig:
             raise ValueError("read_memory_tokens must be a non-negative integer")
         if self.command_memory_mb is not None and (type(self.command_memory_mb) is not int or self.command_memory_mb <= 0):
             raise ValueError("command_memory_mb must be a positive integer when specified")
-        if self.environment not in {"local", "docker"}:
-            raise ValueError("environment must be local or docker")
+        if self.environment not in {"local", "bubblewrap", "docker"}:
+            raise ValueError("environment must be local, bubblewrap or docker")
         if self.api_max_tokens_field not in {"max_tokens", "max_completion_tokens"}:
             raise ValueError("unsupported API output limit field")
         if self.api_enable_thinking is not None and type(self.api_enable_thinking) is not bool:
