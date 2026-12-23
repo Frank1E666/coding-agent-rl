@@ -1,0 +1,103 @@
+"""When an attempt first touched the tests, and whether its repair was already complete."""
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+from coding_agent_rl.exposure import Exposure, contact_kind, exposure, is_test_path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import exposure_report as script  # noqa: E402
+
+
+def step(tool, ok=True, output="", **arguments):
+    return {"tool": tool, "args": json.dumps(arguments), "ok": ok, "output": output}
+
+
+EDIT = step("edit_file", path="parse.py", old="a", new="b")
+BAD_EDIT = step("edit_file", ok=False, path="parse.py", old="a", new="b")
+SOURCE = step("read_file", path="parse.py")
+READ = step("read_file", path="tests/test_parse.py")
+PUBLIC = step("public_test")
+RED = step("public_test", ok=False)
+
+
+@pytest.mark.parametrize("path, expected", [
+    ("tests/test_parse.py", True), ("test_parse.py", True), ("pkg/test/util.py", True), ("pkg/foo_test.py", True),
+    ("tests", False), ("pkg/testing_tools.py", False), ("pkg/latest.py", False), ("contest/a.py", False), ("", False),
+])
+def test_test_paths(path, expected):
+    assert is_test_path(path) is expected
+
+
+@pytest.mark.parametrize("item, expected", [
+    (PUBLIC, "ran"), (step("run", command="python -m pytest -q"), "ran"), (step("run", command="python -c 'import parse'"), None),
+    (READ, "read"), (step("read_file", ok=False, path="tests/test_parse.py"), None), (SOURCE, None),
+    (step("search", output="search {}\nparse.py:3: def f():\ntests/test_parse.py:9: f()", query="f"), "read"),
+    (step("search", output="search {}\nparse.py:3: # see tests/test_parse.py:9: f()", query="f"), None),
+    (step("list_files", output="tests/test_parse.py"), None),
+])
+def test_what_counts_as_contact(item, expected):
+    assert contact_kind(item) == expected
+
+
+def test_a_read_with_cut_arguments_is_still_recognised():
+    cut = {"tool": "read_file", "args": '{"path": "tests/test_parse.py", "note": "' + "x" * 50, "ok": True, "output": ""}
+    assert contact_kind(cut) == "read"
+
+
+@pytest.mark.parametrize("steps, resolved, expected", [
+    # Never touched the tests: the final patch is the state in question.
+    ([SOURCE, EDIT], True, Exposure(None, "none", True)),
+    # Tested only after the last edit.
+    ([EDIT, PUBLIC], True, Exposure(1, "ran", True)),
+    ([EDIT, RED, BAD_EDIT], False, Exposure(1, "ran", False)),
+    # Looked at the tests or ran them before editing anything: the starting code fails.
+    ([READ, EDIT], True, Exposure(0, "read", False)),
+    ([RED, EDIT], True, Exposure(0, "ran", False)),
+    # Edited, saw the grader's tests fail, then repaired: the tests may have steered it.
+    ([EDIT, RED, EDIT], True, Exposure(1, "ran", False)),
+    # Had it right, saw green, and broke it afterwards.
+    ([EDIT, PUBLIC, EDIT], False, Exposure(1, "ran", True)),
+    # The state between two edits was only read about, or only part of the suite ran: unknown.
+    ([EDIT, READ, EDIT], True, Exposure(1, "read", None)),
+    ([EDIT, step("run", command="pytest tests/test_a.py"), EDIT], True, Exposure(1, "ran", None)),
+])
+def test_repaired_before_contact(steps, resolved, expected):
+    assert exposure(steps, resolved) == expected
+
+
+def write_records(path, rows):
+    path.write_text("".join(json.dumps({"task_id": t, "sample": i, "split": "eval", "steps": s, "resolved": r}) + "\n"
+                            for i, (t, s, r) in enumerate(rows)), encoding="utf-8")
+    return path
+
+
+def test_counts_and_comparison(tmp_path, capsys):
+    base = write_records(tmp_path / "base.jsonl", [("a", [EDIT, PUBLIC], True), ("a", [RED, EDIT], True),
+                                                   ("b", [EDIT], False), ("b", [EDIT], False)])
+    cand = write_records(tmp_path / "cand.jsonl", [("a", [EDIT, PUBLIC], True), ("a", [EDIT], True),
+                                                   ("b", [EDIT, READ, EDIT], True), ("b", [EDIT], False)])
+    out = tmp_path / "pools.json"
+    assert script.main(["--pools", f"base={base}", f"cand={cand}", "--output", str(out)]) == 0
+    pools = json.loads(out.read_text())
+    assert pools["base"]["tasks"] == {"a": [2, 2, 1], "b": [2, 0, 0]}
+    assert pools["cand"]["tasks"] == {"a": [2, 2, 2], "b": [2, 1, 0]}
+    assert pools["cand"]["first_contact"]["unknown"] == 1
+    capsys.readouterr()
+    assert script.main(["--compare", str(out), "--pairs", "base:cand"]) == 0
+    report, = json.loads(capsys.readouterr().out)
+    assert report["graded"]["delta"] == pytest.approx(0.25)
+    assert report["before_contact"]["baseline"] == pytest.approx(0.25)
+    assert report["before_contact"]["candidate"] == pytest.approx(0.5)
+
+
+def test_a_cut_search_is_run_again_on_the_starting_code(tmp_path):
+    repo = tmp_path / "tasks" / "a" / "repo"
+    (repo / "tests").mkdir(parents=True)
+    (repo / "parse.py").write_text("needle = 1\n" * 5)
+    (repo / "tests" / "test_parse.py").write_text("needle\n")
+    cut = {"tool": "search", "args": '{"query": "needle"}', "ok": True, "output": "parse.py:1: needle = 1" + " " * 600}
+    assert contact_kind(cut) is None
+    assert contact_kind(cut, lambda s: script.full_search(tmp_path / "tasks", "a", s)) == "read"

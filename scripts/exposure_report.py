@@ -1,0 +1,101 @@
+"""Pass rates that count only repairs finished before the agent first touched the tests.
+
+    python scripts/exposure_report.py --pools NAME=RECORDS.jsonl [...] --tasks SWESMITH/tasks \\
+        --output docs/data/test_visibility/pools.json
+    python scripts/exposure_report.py --compare docs/data/test_visibility/pools.json \\
+        --pairs BASELINE:CANDIDATE [...]
+
+RECORDS come from extract_attempts.py. --tasks points at the built tasks; a search whose recorded
+output was cut is run again on the task's starting code to see whether it showed test files (edits
+only touch source files, so the test files it matches are the same). The first form writes per-task
+counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+from functools import partial
+import json
+from pathlib import Path
+
+from coding_agent_rl.environment import _repository_tool
+from coding_agent_rl.exposure import exposure
+from coding_agent_rl.selection import bootstrap
+
+CUT = 600   # characters extract_attempts.py keeps per observation
+
+
+def full_search(tasks: Path | None, task_id: str, step: dict) -> str:
+    if tasks is None or len(step["output"]) < CUT:
+        return step["output"]
+    try:
+        action = {"tool": "search", **json.loads(step["args"])}
+    except ValueError:
+        return step["output"]   # cut arguments cannot be run again
+    try:
+        return _repository_tool(tasks / task_id / "repo", action, None)
+    except (OSError, ValueError):   # the search named a file the agent created
+        return step["output"]
+
+
+def measure(records: Path, tasks: Path | None) -> dict:
+    per_task: dict[str, list[int]] = {}
+    kinds: Counter[str] = Counter()
+    for line in records.read_text(encoding="utf-8").splitlines():
+        row = json.loads(line)
+        found = exposure(row["steps"], row["resolved"], partial(full_search, tasks, row["task_id"]))
+        counts = per_task.setdefault(row["task_id"], [0, 0, 0])
+        counts[0] += 1
+        counts[1] += row["resolved"]
+        counts[2] += found.repaired_before is True
+        kinds[found.kind] += 1
+        kinds["unknown"] += found.repaired_before is None
+        kinds["repaired then lost"] += found.repaired_before is True and not row["resolved"]
+    return {"attempts": sum(c[0] for c in per_task.values()), "first_contact": dict(sorted(kinds.items())),
+            "tasks": dict(sorted(per_task.items()))}
+
+
+def rate(pool: dict, column: int) -> dict[str, float]:
+    return {task: counts[column] / counts[0] for task, counts in pool["tasks"].items()}
+
+
+def compare(pools: dict, baseline: str, candidate: str) -> dict:
+    report: dict = {"baseline": baseline, "candidate": candidate}
+    for name, column in (("graded", 1), ("before_contact", 2)):
+        base, cand = rate(pools[baseline], column), rate(pools[candidate], column)
+        tasks = sorted(base.keys() & cand.keys())
+        deltas = [cand[t] - base[t] for t in tasks]
+        report[name] = {"baseline": sum(base[t] for t in tasks) / len(tasks),
+                        "candidate": sum(cand[t] for t in tasks) / len(tasks),
+                        "delta": sum(deltas) / len(tasks), "ci95": list(bootstrap(deltas))}
+    return report
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--pools", nargs="+", metavar="NAME=RECORDS")
+    parser.add_argument("--tasks", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--compare", type=Path)
+    parser.add_argument("--pairs", nargs="+", metavar="BASELINE:CANDIDATE", default=[])
+    args = parser.parse_args(argv)
+    if bool(args.pools) == bool(args.compare):
+        parser.error("give either --pools with --output, or --compare with --pairs")
+    if args.pools:
+        if args.output is None:
+            parser.error("--pools needs --output")
+        pools = {}
+        for spec in args.pools:
+            name, _, path = spec.partition("=")
+            pools[name] = measure(Path(path), args.tasks)
+            print(json.dumps({"pool": name, **{k: v for k, v in pools[name].items() if k != "tasks"}}), flush=True)
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(pools, separators=(",", ":")) + "\n", encoding="utf-8")
+        return 0
+    pools = json.loads(args.compare.read_text(encoding="utf-8"))
+    print(json.dumps([compare(pools, *pair.split(":")) for pair in args.pairs], indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
