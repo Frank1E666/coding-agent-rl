@@ -74,12 +74,20 @@
 
 主指标和判据不变。
 
+## 补充二：换题重跑（写于 2026-12-23 08:03 UTC）
+
+第一版封存有漏洞（见[测试可见性](TEST_VISIBILITY.md)），发现后运行立即停下，当时两个模型分别完成了 14 次和 12 次尝试。这些尝试作废，结果没有看过。现在用加强后的封存题从头跑，设置不变，另有三处补充：
+
+- **题目顺序固定打乱**（种子 0）。费用用完时跑过的是一个随机子集，而不是按仓库排在前面的题。没有跑完就只用两边都跑过的题下结论，并写明题数。
+- **费用**：到停下为止已用 3.06 元，含试跑。这次 `qwen3.8-flash` 上限 18.5 元，`qwen3.7-flash` 上限 8 元，合计仍在 30 元以内。
+- **新增次要指标**：去掉 tomli 之后的两个主指标。tomli 已并入 Python 标准库 `tomllib`，24 题里有 15 题的原始代码可以在解释器里找到，强模型可能会去看。同时统计有多少次尝试读过它。
+
 ## 运行
 
 ```bash
 python scripts/compare_harnesses.py run --tasks <封存任务>/eval.jsonl --output runs/compare-qwen3.8-flash \
-  --upstream-repo <mini-SWE-agent v3.1.0> --samples 1 --workers 14 --limit-yuan 19.7 \
+  --upstream-repo <mini-SWE-agent v3.1.0> --samples 1 --workers 12 --limit-yuan 18.5 \
   --model qwen3.8-flash --base-url https://dashscope.aliyuncs.com/compatible-mode/v1 \
   --api-key-env DASHSCOPE_API_KEY --price 1000000:0.8:0.16:2.7
-python scripts/compare_harnesses.py report --input runs/compare-qwen3.8-flash
+python scripts/compare_harnesses.py report --input runs/compare-qwen3.8-flash [runs/compare-qwen3.7-flash] [--exclude-repo hukkin__tomli]
 ```

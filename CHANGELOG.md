@@ -8,19 +8,24 @@
 - 项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
 
 **评测环境**：
-- 发现并修复测试泄漏：前十三轮的 agent 工作区里有评分用的测试，虚拟环境里还装着没有缺陷的原包。`seal_tasks.py` 把会暴露缺陷的测试移走，只在评分时还原，并删掉原包源码；278 道题用 harness 逐题核对。
-- 按"第一次接触测试"切开历史轨迹重算各轮比较：SFT 的提升成立，GRPO 的提升在第五、八、十轮成立（`exposure_report.py`、[TEST_VISIBILITY.md](docs/TEST_VISIBILITY.md)）。
+- 发现并修复测试泄漏：前十三轮的 agent 工作区里有评分用的测试，虚拟环境里还装着没有缺陷的原包。`seal_tasks.py` 把会暴露缺陷的测试和它们的副本移走，只在评分时还原，并删掉原包源码；278 道题用 harness 逐题核对，整个工作区里没有只在有缺陷代码上失败的测试或示例。
+- 封存不改变评分：`replay_sealed_grades.py` 重放留出集的历史补丁，137 份通过的和抽取的 300 份失败的，判定全部不变。
+- 运行封存任务的驱动脚本把原任务、干净源码、数据包、仓库文档和历史 rollout 改成对 `nobody` 不可读，被强行终止后由下一轮恢复权限（`hide_answers.sh`）。
+- 按"第一次接触测试"切开历史轨迹重算各轮比较：SFT 的提升成立，GRPO 的提升在第五、八、十轮成立，其中第五轮的下界只有 +0.13（`exposure_report.py`、[TEST_VISIBILITY.md](docs/TEST_VISIBILITY.md)）。
 - 构建任务时要求缺陷在 agent 可编辑的文件里。10 道 gpxpy 训练题的缺陷在 `test.py` 里，agent 不能改测试，历史上 110 次尝试全部失败。
 - 断网设置不再拦截本机回环。此前 h11 的测试在正确的代码上也会失败，agent 调用 2,551 次 `public_test` 没有一次通过。留出集的 4 个仓库不受影响。
 
 **Agent**：
-- `coding-agent-rl fix`：在自己的仓库上运行 agent，工作在副本上，逐步打印动作，输出补丁。`run_task` 增加 `on_event` 回调。
+- `coding-agent-rl fix`：在自己的仓库上运行 agent，工作在副本上，逐步打印动作，输出补丁。补丁由 git 导出，测试产物不会混进去，Windows 换行也能打上。`run_task` 增加 `on_event` 回调。
+- `--environment bubblewrap`：不需要 Docker 的沙箱。命令、测试和评分器都断网运行，看不到家目录、评分器和其他任务，只能写工作区的副本。
+- API 客户端可以重发被限流或拒绝的请求（`api_max_retries`），并记录命中缓存的输入 token。响应丢失的请求可能已经计费，不会重发。
 
 **分析与实验**：
 - 第十三轮 B：学习的验证器按冻结判据优于 finish 规则，+3.85，区间 [+1.68, +6.37]，但一条不用训练的规则得到同样的结果，它只学会了读最后一次测试结果。
 - 第十二轮：3B 学生对第八轮 −2.86，区间 [−7.29, +0.91]，未检测到差别。
 - 奖励强度审计：用部分修复和变异体在训练前预测哪些题的测试太弱，AUC 0.70，区间 [0.52, 0.85]，有作用但不强。
 - 第十四、十五轮的协议和驱动脚本：在封存后的环境里复评和重新训练，尚未运行。
+- `compare_harnesses.py` 和冻结的协议：同一个 API 模型、同一批封存题、同一个沙箱和评分器，与 mini-SWE-agent v3.1.0 对比。
 
 **文档**：
 - README 改为结果优先的一页，完整的结果表移到 [docs/RESULTS.md](docs/RESULTS.md)。

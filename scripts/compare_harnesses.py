@@ -7,11 +7,12 @@ through its public_test tool. When an agent stops, the same private verifier gra
 source changes that mini-SWE-agent made but never submitted still count for it.
 
   compare_harnesses.py run --tasks eval.jsonl --upstream-repo <mini-swe-agent checkout> ...
-  compare_harnesses.py report --input <output directory>
+  compare_harnesses.py report --input <output directory> [...] [--exclude-repo NAME]
 
 Every request is priced from the provider's usage record and appended to <output>/ledger.jsonl. Once
 the recorded total reaches --limit-yuan nothing more is sent; interrupted attempts leave no row and
-run again with the same command.
+run again with the same command. Tasks are taken in a fixed random order, so a run that stops at the
+limit has covered a random subset. `report` with several directories averages over them per task.
 """
 from __future__ import annotations
 
@@ -24,6 +25,7 @@ import importlib.metadata
 import json
 import os
 from pathlib import Path
+import random
 import shlex
 import shutil
 import subprocess
@@ -265,6 +267,7 @@ def run(args: argparse.Namespace) -> int:
     upstream = load_upstream(args.upstream_repo) if MINI in args.harness else None
     os.environ["OPENAI_API_KEY"] = os.environ[args.api_key_env]   # where LiteLLM looks; never part of a saved configuration
     tasks = [prepare(task, args.tasks, args.command_timeout) for task in load_tasks(args.tasks, "all", args.task)]
+    random.Random(0).shuffle(tasks)
     settings = {"config": asdict(config), "prices": [asdict(price) for price in ledger.prices], "upstream": {"version": UPSTREAM_VERSION, "sha": UPSTREAM_SHA,
                 "config": UPSTREAM_CONFIG, "litellm": importlib.metadata.version("litellm") if upstream else None},
                 "tasks": args.tasks.name, "command_timeout": args.command_timeout,
@@ -380,12 +383,13 @@ def main(argv: list[str] | None = None) -> int:
                          help="yuan per million tokens for requests up to MAX_INPUT tokens; repeat for each tier")
     execute.add_argument("--limit-yuan", type=float, required=True)
     summarize = commands.add_parser("report")
-    summarize.add_argument("--input", type=Path, required=True)
+    summarize.add_argument("--input", type=Path, nargs="+", required=True)
+    summarize.add_argument("--exclude-repo", action="append", default=[], metavar="NAME", help="leave out tasks whose ID starts with NAME")
     args = parser.parse_args(argv)
     if args.command == "report":
-        report = compare(read_rows(args.input / "attempts.jsonl"))
-        (args.input / "report.json").write_text(json.dumps(report, indent=1) + "\n")
-        print(json.dumps(report, indent=1))
+        rows = [{**row, "sample": (index, row["sample"])} for index, folder in enumerate(args.input)
+                for row in read_rows(folder / "attempts.jsonl") if not row["task_id"].startswith(tuple(args.exclude_repo) or ("\0",))]
+        print(json.dumps(compare(rows), indent=1))
         return 0
     args.harness = args.harness or [OURS, MINI]
     if MINI in args.harness and args.upstream_repo is None:

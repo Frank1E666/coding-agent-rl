@@ -119,7 +119,8 @@ def test_the_files_of_a_data_driven_test_go_with_it(tmp_path):
     (data.parents[1] / "test_data.py").write_text("def test_valid():\n    pass\n\ndef test_invalid():\n    pass\n")
     row["metadata"]["source_repo"] = "hukkin__tomli.443a0c1b"
     _, removed = seal_tasks.seal(row, source, output, whole_files=False, exposed=set())
-    assert set(removed) == {"tests/test_data.py", "tests/data/valid/a.toml", "tests/data/valid/a.json"}
+    assert removed == {"tests/data/": ["<2 files>"], "tests/test_data.py": ["<whole file>"]}
+    assert not (output / "tasks/demo.shape/repo/tests").exists()
 
 
 def test_a_task_with_only_failing_tests_tells_the_agent_so(tmp_path):

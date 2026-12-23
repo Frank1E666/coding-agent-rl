@@ -95,6 +95,7 @@ compare() {  # compare <name> <baseline attempts> [flags]
 }
 compare eval "$BASELINE"
 compare eval_drop_flagged "$BASELINE" --drop-flagged
+compare eval_without_tomli "$BASELINE" --exclude-repo hukkin__tomli
 compare open_trained "$OPEN_TRAINED"
 # Pre-registered descriptive checks (CPU only).
 "$PY" "$CODE/scripts/review_patches.py" "$ROLL/eval-grpo" --original "$AGENT/swesmith-src" \

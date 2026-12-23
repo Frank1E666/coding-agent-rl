@@ -60,3 +60,10 @@
 python scripts/audit_reward_strength.py score --audit docs/data/reward_strength/held_out.jsonl \
   --labels docs/data/reward_strength/weak_fixes.json
 ```
+
+## 更正（2026-12-23，独立复查之后）
+
+上面的数字没有变，两处解释要改：
+
+- **"所以它很准"说过头了。** 30 道题里只有 8 道能生成部分修复，这 8 道里有 6 道出现过严重弱修复。随便挑 3 道，也有 36% 的概率全是出现过严重弱修复的题。3 中 3 不足以说明它准。
+- **"弱修复最多的两道题没有被抓到"不准确。** 漏掉的两道按弱修复数排第一（`parse` 的 `0i1oecyo`，65 份）和第三（`tinydb` 的 `xewv2osl`，37 份）。排第二的 `funcy` 的 `cd2paqnl`（44 份）按筛题规则被抓到了。

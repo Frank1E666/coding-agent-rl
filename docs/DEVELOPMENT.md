@@ -39,7 +39,7 @@ pull request 和合并后的 `main` 各跑一次；同一个 pull request 的新
 3. **运行时的约束**：
    - 驱动脚本在 GPU 已被占用、或本项目已有别的实验在运行时拒绝启动（`tests/test_autodl_guards.py` 保证各脚本的检查一致）；
    - 模型生成的命令一律以 `nobody` 执行，vLLM 只监听本机；
-   - 采样和评测使用封存后的任务（`scripts/seal_tasks.py`），运行期间原任务、干净源码和以前的 rollout 对 `nobody` 不可读；
+   - 采样和评测使用封存后的任务（`scripts/seal_tasks.py`），运行期间原任务、干净源码、上传的数据包、仓库文档和以前的 rollout 对 `nobody` 不可读（`scripts/autodl/hide_answers.sh`，运行被强行终止时由下一轮恢复权限）；
    - 新的 GRPO 驱动脚本默认带 `--pipeline`（第八轮的非劣性规则）和失稳检测 `--halt-invalid-share 0.04 --halt-patience 2`，评测 `final.json` 指定的 adapter；
    - 轮次之间用 `scripts/autodl/chain_round.sh` 衔接：上一轮正常结束（日志里有完成标记）、GPU 空闲、新代码树的哈希核对通过后，才归档上一轮的 rollout、部署并启动下一轮，每一步都记日志；
    - 系统盘剩余空间不足 5 GB 时，`run_pool.sh` 拒绝启动评测池；已完成的 rollout 用 `archive_rollouts.sh` 移到数据盘，分析做完后用 `pack_rollouts.py` 打包（没有实验运行时才做，避免影响测试时限和计时）。

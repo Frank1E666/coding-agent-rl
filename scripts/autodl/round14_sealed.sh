@@ -79,6 +79,8 @@ compare() {  # compare <name> <baseline attempts> <candidate attempts> [flags]
 }
 compare eval "$ROLL/eval-sft/attempts.jsonl" "$ROLL/eval-grpo/attempts.jsonl"
 compare eval_drop_flagged "$ROLL/eval-sft/attempts.jsonl" "$ROLL/eval-grpo/attempts.jsonl" --drop-flagged
+compare eval_without_tomli "$ROLL/eval-sft/attempts.jsonl" "$ROLL/eval-grpo/attempts.jsonl" --exclude-repo hukkin__tomli
+compare gain_change "$ROLL/eval-sft/attempts.jsonl" "$ROLL/eval-grpo/attempts.jsonl" --minus "$OPEN_SFT" "$OPEN_GRPO"
 compare sft_open_to_sealed "$OPEN_SFT" "$ROLL/eval-sft/attempts.jsonl"
 compare grpo_open_to_sealed "$OPEN_GRPO" "$ROLL/eval-grpo/attempts.jsonl"
 # Pre-registered descriptive checks (CPU only).

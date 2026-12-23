@@ -78,6 +78,25 @@ def test_unequal_numbers_of_attempts_are_refused():
         compare_harnesses.compare([row(OURS, "a1", 0, True), row(OURS, "a1", 1, True), row(MINI, "a1", 0, True)])
 
 
+def test_report_over_several_runs_and_without_a_repository(tmp_path, capsys):
+    first = [row(OURS, "tomli__1", 0, True), row(MINI, "tomli__1", 0, False), row(OURS, "funcy__1", 0, True), row(MINI, "funcy__1", 0, True)]
+    second = [row(OURS, "tomli__1", 0, True), row(MINI, "tomli__1", 0, True), row(OURS, "funcy__1", 0, False), row(MINI, "funcy__1", 0, True)]
+    for name, rows in (("a", first), ("b", second)):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "attempts.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    folders = [str(tmp_path / "a"), str(tmp_path / "b")]
+
+    def report(*arguments):
+        assert compare_harnesses.main(["report", *arguments]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    both = report("--input", *folders)
+    assert (both["tasks"], both["attempts_per_harness"]) == (2, 4)
+    assert both["difference"]["resolved"]["mean"] == 0.0   # +0.5 on tomli, -0.5 on funcy
+    assert report("--input", *folders, "--exclude-repo", "tomli")["difference"]["resolved"]["mean"] == -0.5
+    assert report("--input", folders[0])["difference"]["resolved"]["mean"] == 0.5
+
+
 FIXED = "text.replace('[^a-z]+', '[^a-z0-9]+')"
 OUR_ACTIONS = [{"tool": "read_file", "path": "slugify.py"},
                {"tool": "edit_file", "path": "slugify.py", "old": "[^a-z]+", "new": "[^a-z0-9]+"}, {"tool": "finish"}]

@@ -4,7 +4,8 @@
     python scripts/visibility_figure.py --write
 
 One bar per policy on the held-out split. The dark part counts repairs that were complete before the
-agent first touched a test; the light part was finished afterwards. Together they are pass@1.
+agent first touched a test. The light part is the rest: finished afterwards, or the record cannot tell.
+Together they are pass@1.
 """
 from __future__ import annotations
 
@@ -19,9 +20,9 @@ FIGURES = {lang: ROOT / f"docs/figures/pass_rates.{lang}.svg" for lang in ("zh",
 ROWS = [("round1-student-base-eval", "Qwen2.5-Coder-1.5B", "Qwen2.5-Coder-1.5B"), ("round4-relabel", "+ SFT", "+ SFT"),
         ("round5-eval-grpo", "+ GRPO（第五轮）", "+ GRPO (round 5)"), ("round8-eval-grpo", "+ GRPO（第八轮）", "+ GRPO (round 8)"),
         ("round1-teacher-eval", "7B 教师，未训练", "7B teacher, untrained")]
-TEXT = {"zh": ("留出集一次修复成功率（pass@1）", "接触测试之前就已修好", "接触测试之后修好",
+TEXT = {"zh": ("留出集一次修复成功率（pass@1）", "接触测试之前就已修好", "接触测试之后才修好，或记录里无法判断",
                "4 个未参与训练的仓库，96 题。每题采样 8 次，1.5B 原模型 4 次，7B 教师 2 次。"),
-        "en": ("Held-out pass@1", "repaired before touching any test", "repaired after touching the tests",
+        "en": ("Held-out pass@1", "repaired before touching any test", "repaired after that, or the record cannot tell",
                "96 tasks from 4 repositories unseen in training. 8 samples per task; 4 for the base model, 2 for the teacher.")}
 SURFACE, INK, MUTED, GRID, DARK, LIGHT = "#ffffff", "#191919", "#666666", "#e6e6e6", "#257de0", "#a9cdf6"
 

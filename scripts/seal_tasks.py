@@ -100,9 +100,11 @@ def seal(row: dict, source: Path, output: Path, whole_files: bool, exposed: set[
     files = _files(source / row["repo"])
     editable = row["metadata"]["editable"]
     whole = {name for name in exposed if name in files}
+    folders = []
     for repo, (test, folder) in DATA_DRIVEN.items():
         if row["metadata"]["source_repo"].startswith(repo) and test in by_file(spec["fail_to_pass"]):
             whole |= {test, *(name for name in files if name.startswith(folder))}
+            folders.append(folder)
     sealed = seal_files(files, [*spec["fail_to_pass"], *(exposed - whole)], protected=editable, collected=spec["files"], whole=whole)
     if whole_files:
         sealed = {name: SealedFile(None, [WHOLE_FILE]) for name in sealed}
@@ -122,6 +124,9 @@ def seal(row: dict, source: Path, output: Path, whole_files: bool, exposed: set[
     visible = visible_files(spec, sealed, editable)
     options = [part for part in row["test_command"] if part not in spec["files"]]
     removed = {name: file.removed for name, file in sealed.items() if name not in leftovers(files)}
+    for folder in folders:   # hundreds of files: count them
+        removed = {folder: [f"<{sum(name.startswith(folder) for name in removed)} files>"],
+                   **{name: parts for name, parts in removed.items() if not name.startswith(folder)}}
     metadata = {**row["metadata"], "suite": "swesmith-local-v2-sealed", "grader_paths": [spec["plugin_dir"]],
                 "sealed": {"files": len(removed), "whole_files": sum(names == [WHOLE_FILE] for names in removed.values())}}
     return {**row, "test_command": [*options, *visible] if visible else ["python", "-c", NO_TESTS], "metadata": metadata}, removed

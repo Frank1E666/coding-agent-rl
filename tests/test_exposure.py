@@ -195,8 +195,14 @@ def test_the_published_sealing_result_matches_the_document():
     rows = [json.loads(line) for line in (root / "docs/data/test_visibility/sealing.jsonl").read_text().splitlines()]
     sealed = [row for row in rows if row["ok"]]
     assert (len(rows), len(sealed), sum(row["split"] == "eval" for row in sealed)) == (288, 278, 96)
-    assert all(row["public_test_ok"] and row["bug_resolved"] is False and row["original_resolved"] for row in sealed)
+    assert all(row["public_test_ok"] and row["bug_resolved"] is False and row["original_resolved"] and row["exposed"] == [] for row in sealed)
     assert {row["reason"] for row in rows if not row["ok"]} == {"the bug is in a file the agent may not edit"}
     visible = sorted(row["visible_tests"] for row in sealed)
-    assert (visible[0], visible[len(visible) // 2]) == (9, 121)
-    assert sum(row["rule"] == "failing tests" for row in sealed) == 277
+    assert (visible[0], visible[len(visible) // 2]) == (8, 121)
+    whole = sum(["<whole file>"] in row["removed"].values() for row in sealed)
+    searched = [row for row in sealed if row["found_by_check"]]
+    assert (whole, len(searched), {row["split"] for row in searched}) == (54, 16, {"train"})
+    text = (root / "docs/TEST_VISIBILITY.md").read_text(encoding="utf-8")
+    for claim in (f"{len(sealed) - whole} 道只移走了失败的测试函数", f"{whole} 道还移走了整个文件", f"有 {len(searched)} 道训练题的 README 示例",
+                  f"至少还有 {visible[0]} 个可见的测试，中位数 {visible[len(visible) // 2]} 个"):
+        assert claim in text
