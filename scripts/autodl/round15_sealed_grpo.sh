@@ -23,6 +23,7 @@ for path in "$SEALED/sealing.jsonl" "$BASELINE" "$OPEN_TRAINED"; do [ -s "$path"
 mkdir -p "$ROLL/grpo" "$OUT"
 chown nobody:nogroup "$ROLL" "$ROLL/grpo"
 STEPS_LOG=$OUT/steps.jsonl
+. "$CODE/scripts/autodl/hide_answers.sh"
 
 if pgrep -f "^bash $CODE/scripts/autodl/(round1_rft|round2_grpo|round3_grpo|round4_labels_ab|round5_grpo|round6_labels_sft|round7_grpo|round8_grpo|round9_eval|round10_fresh_tasks|round11_seed|round12_3b|round13_verifier|round14_sealed|round15_sealed_grpo|grpo_pilot|bench|replicate_eval)\.sh" | grep -qvx "$$"; then
   echo "another experiment script of this project is running; not starting." >&2   # it would lose its vLLM
@@ -36,22 +37,12 @@ if nvidia-smi --query-compute-apps=pid --format=csv,noheader | grep -q .; then
 fi
 echo "sealed pipeline seed=$SEED steps<=$STEPS minutes<=$MAX_MINUTES baseline=$BASELINE"
 
-# The rollout user must not be able to read the answers. Restored on exit.
-HIDDEN=("$AGENT/swesmith" "$AGENT/swesmith-src")
-for dir in "$AGENT"/work/*/; do
-  case "$(basename "$dir")" in round15|home) ;; *) [ -L "${dir%/}" ] || HIDDEN+=("${dir%/}");; esac
-done
-for dir in "${HIDDEN[@]}"; do stat -c '%a %u:%g %n' "$dir"; done > "$OUT/hidden_dirs.txt"
-restore() {
-  "$CODE/scripts/autodl/stop_vllm.sh"
-  while read -r mode owner dir; do chown "$owner" "$dir"; chmod "$mode" "$dir"; done < "$OUT/hidden_dirs.txt"
-}
-trap restore EXIT
-for dir in "${HIDDEN[@]}"; do chown root:root "$dir"; chmod 700 "$dir"; done
-if setpriv --reuid=65534 --regid=65534 --clear-groups ls "$AGENT/swesmith" > /dev/null 2>&1; then
-  echo "the unsealed tasks are still readable for nobody; not starting." >&2
-  exit 1
-fi
+# The rollout user must not be able to read the answers (hide_answers.sh).
+restore_answers   # a run that was killed leaves them closed
+trap 'restore_answers || true; "$CODE/scripts/autodl/stop_vllm.sh" || true' EXIT
+mapfile -t ANSWERS < <(answer_dirs round15)
+hide_answers "${ANSWERS[@]}"
+cp "$ANSWERS_CLOSED" "$OUT/closed_dirs.txt"
 
 step() {  # step <name> <command...>: run, time and log one stage
   local name=$1; shift
@@ -95,6 +86,7 @@ if [ ! -f "$ROLL/eval-grpo/summary.json" ]; then
     --set model=policy-final --set revision_labels=relabel
 fi
 step stop-vllm "$CODE/scripts/autodl/stop_vllm.sh"
+restore_answers   # the checks below run model-written code as nobody, on the unsealed tasks
 
 compare() {  # compare <name> <baseline attempts> [flags]
   local name=$1 base=$2; shift 2
