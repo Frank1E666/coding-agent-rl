@@ -12,13 +12,20 @@ AUTODL = Path(__file__).resolve().parents[1] / "scripts" / "autodl"
 pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="POSIX permissions")
 
 
+OPEN = {"swesmith-sealed", "venvs", "interp", "python", "tokenizers", "work", "work/round14", "work/home", "coding-agent-rl",
+        "coding-agent-rl/src"}
+CLOSED = {"swesmith", "swesmith-src", "incoming", "work/round8", "work/smoke", "coding-agent-rl/docs", "coding-agent-rl/tasks",
+          "coding-agent-rl.round13_verifier",
+          # Found on the host on 2026-12-23. A list of what to close had missed them.
+          "budget-agent.round5", "check-2d5debd", "hidden_eval", "swesmith.base-python-1825"}
+
+
 @pytest.fixture
 def host(tmp_path):
     """A host directory tree, with stand-ins for the two commands that need root."""
     agent = tmp_path / "agent"
-    for name in ("swesmith", "swesmith-src", "swesmith-sealed", "incoming", "work/round8", "work/round14", "work/home",
-                 "coding-agent-rl/docs", "coding-agent-rl/tasks", "coding-agent-rl/src", "coding-agent-rl.round13_verifier"):
-        (agent / name).mkdir(parents=True)
+    for name in (*OPEN, *CLOSED):
+        (agent / name).mkdir(parents=True, exist_ok=True)
         (agent / name).chmod(0o755)
     (agent / "work/round8").chmod(0o775)
     (tmp_path / "archive").mkdir()
@@ -50,9 +57,8 @@ def test_closes_every_answer_and_restores_each_mode(host):
     result = bash(host, f"{HIDE}; stat -c '%a %n' {host}/* {host}/work/* {host}/coding-agent-rl/*; restore_answers")
     assert result.returncode == 0, result.stderr
     during = {line.split()[1].removeprefix(f"{host}/"): line.split()[0] for line in result.stdout.splitlines()}
-    closed = {name for name, mode in during.items() if mode == "700"}
-    assert closed == {"swesmith", "swesmith-src", "incoming", "work/round8", "coding-agent-rl/docs", "coding-agent-rl/tasks",
-                      "coding-agent-rl.round13_verifier"}
+    assert {name for name, mode in during.items() if mode == "700"} == CLOSED
+    assert {name for name, mode in during.items() if mode == "755"} >= OPEN
     assert modes(host) == before and before["work/round8"] == 0o775
     assert not (host / "closed_dirs.txt").exists()
 
