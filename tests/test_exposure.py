@@ -123,6 +123,28 @@ def test_counts_and_comparison(tmp_path, capsys):
     assert report["before_contact"]["candidate"] == pytest.approx(0.5)
 
 
+def test_a_readme_with_the_failing_examples_counts_and_so_does_its_copy(tmp_path):
+    task = tmp_path / "tasks/a"
+    (task / "repo/parse.egg-info").mkdir(parents=True)
+    (task / "repo/parse.egg-info/PKG-INFO").write_text("")
+    (task / "verify.py").write_text("import json\nSPEC = json.loads(%r)\n" % json.dumps({"fail_to_pass": ["README.rst::README.rst"]}))
+    assert script.failing_files(task) == {"README.rst", "parse.egg-info/PKG-INFO"}
+    saw = step("search", output="search {}\nREADME.rst:3: >>> f()", query="f")
+    records = write_records(tmp_path / "r.jsonl", [("a", [saw, EDIT], True), ("a", [EDIT], True)])
+    assert script.measure(records, tmp_path / "tasks")["tasks"] == {"a": [2, 2, 1]}
+    assert script.measure(records, None)["tasks"] == {"a": [2, 2, 2]}
+
+
+def test_sealed_pools_report_grades_and_commands_only(tmp_path):
+    records = write_records(tmp_path / "r.jsonl", [("a", [EDIT, PUBLIC, EDIT, step("run", command="ls /")], True), ("a", [EDIT], False)])
+    pool = script.measure(records, None, sealed=True)
+    assert pool["tasks"] == {"a": [2, 1]} and pool["outside"] == ["a s0: ls /"]
+    assert set(pool["first_contact"]) == {"ran", "none"}
+    assert set(script.compare({"x": pool, "y": pool}, "x", "y")) == {"baseline", "candidate", "graded"}
+    with pytest.raises(ValueError, match="sealed pool"):
+        script.measure(records, None, review="x:y", sealed=True)
+
+
 def test_a_reviewed_pool_also_counts_restored_behaviour(tmp_path):
     records = write_records(tmp_path / "r.jsonl", [("a", [EDIT, PUBLIC], True), ("a", [EDIT, PUBLIC], True), ("a", [RED, EDIT], True)])
     review = tmp_path / "original_check.json"
