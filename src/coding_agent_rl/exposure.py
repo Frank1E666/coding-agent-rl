@@ -86,3 +86,10 @@ def exposure(steps: Sequence[dict], resolved: bool, search_output: Callable[[dic
     if steps[contact]["tool"] == "public_test":
         return Exposure(contact, kind, bool(steps[contact]["ok"]))
     return Exposure(contact, kind, None)
+
+
+def last_test_passed(steps: Sequence[dict]) -> bool:
+    """Whether the last test run after the last successful edit passed: a verifier that needs no training."""
+    edits = [i for i, step in enumerate(steps) if step["tool"] in EDIT_TOOLS and step["ok"]]
+    runs = [step for step in steps[edits[-1] + 1:] if contact_kind(step) == "ran"] if edits else []
+    return bool(runs) and bool(runs[-1]["ok"])

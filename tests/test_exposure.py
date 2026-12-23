@@ -5,7 +5,7 @@ import sys
 
 import pytest
 
-from coding_agent_rl.exposure import Exposure, contact_kind, exposure, is_test_path
+from coding_agent_rl.exposure import Exposure, contact_kind, exposure, is_test_path, last_test_passed
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import exposure_report as script  # noqa: E402
@@ -68,6 +68,14 @@ def test_repaired_before_contact(steps, resolved, expected):
     assert exposure(steps, resolved) == expected
 
 
+@pytest.mark.parametrize("steps, expected", [
+    ([EDIT, PUBLIC], True), ([EDIT, RED, PUBLIC], True), ([EDIT, PUBLIC, RED], False), ([EDIT, PUBLIC, EDIT], False),
+    ([PUBLIC, EDIT], False), ([PUBLIC], False), ([EDIT, PUBLIC, BAD_EDIT, READ], True), ([], False),
+])
+def test_last_test_after_the_last_edit(steps, expected):
+    assert last_test_passed(steps) is expected
+
+
 def write_records(path, rows):
     path.write_text("".join(json.dumps({"task_id": t, "sample": i, "split": "eval", "steps": s, "resolved": r}) + "\n"
                             for i, (t, s, r) in enumerate(rows)), encoding="utf-8")
@@ -85,6 +93,7 @@ def test_counts_and_comparison(tmp_path, capsys):
     assert pools["base"]["tasks"] == {"a": [2, 2, 1], "b": [2, 0, 0]}
     assert pools["cand"]["tasks"] == {"a": [2, 2, 2], "b": [2, 1, 0]}
     assert pools["cand"]["first_contact"]["unknown"] == 1
+    assert pools["base"]["last_test"] == {"not passed, resolved": 1, "not passed, unresolved": 2, "passed, resolved": 1, "auc": 0.75}
     capsys.readouterr()
     assert script.main(["--compare", str(out), "--pairs", "base:cand"]) == 0
     report, = json.loads(capsys.readouterr().out)
@@ -101,3 +110,26 @@ def test_a_cut_search_is_run_again_on_the_starting_code(tmp_path):
     cut = {"tool": "search", "args": '{"query": "needle"}', "ok": True, "output": "parse.py:1: needle = 1" + " " * 600}
     assert contact_kind(cut) is None
     assert contact_kind(cut, lambda s: script.full_search(tmp_path / "tasks", "a", s)) == "read"
+
+
+def test_the_published_document_matches_the_published_counts():
+    root = Path(__file__).resolve().parents[1]
+    pools = json.loads((root / "docs/data/test_visibility/pools.json").read_text(encoding="utf-8"))
+    text = (root / "docs/TEST_VISIBILITY.md").read_text(encoding="utf-8")
+
+    def points(value):
+        return f"{100 * value:+.2f}".replace("-", "−")
+
+    for base, cand in [("round1-student-base-eval", "round1-student-sft-eval"), ("round3-eval-sft", "round3-eval-grpo"),
+                       ("round4-relabel", "round5-eval-grpo"), ("round4-relabel", "round8-eval-grpo"),
+                       ("round4-relabel", "round10-eval-grpo")]:
+        row = script.compare(pools, base, cand)
+        for measure in ("graded", "before_contact"):
+            found = row[measure]
+            assert f"{100 * found['baseline']:.2f}% → {100 * found['candidate']:.2f}%" in text
+            assert f"{points(found['delta'])} [{points(found['ci95'][0])}, {points(found['ci95'][1])}]" in text
+    six = [pools[n]["last_test"] for n in ("round4-relabel", "round5-eval-grpo", "round7-eval-grpo", "round8-eval-grpo",
+                                            "round9-eval-v26", "round10-eval-grpo")]
+    wrong = sum(p.get("passed, unresolved", 0) + p.get("not passed, resolved", 0) for p in six)
+    total = sum(v for p in six for k, v in p.items() if k != "auc")
+    assert (total, wrong) == (4606, 1) and "4,606" in text

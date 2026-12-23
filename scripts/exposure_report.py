@@ -8,7 +8,8 @@
 RECORDS come from extract_attempts.py. --tasks points at the built tasks; a search whose recorded
 output was cut is run again on the task's starting code to see whether it showed test files (edits
 only touch source files, so the test files it matches are the same). The first form writes per-task
-counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py.
+counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py. It
+also reports how well "the last test after the last edit passed" predicts the grade.
 """
 from __future__ import annotations
 
@@ -19,7 +20,7 @@ import json
 from pathlib import Path
 
 from coding_agent_rl.environment import _repository_tool
-from coding_agent_rl.exposure import exposure
+from coding_agent_rl.exposure import exposure, last_test_passed
 from coding_agent_rl.selection import bootstrap
 
 CUT = 600   # characters extract_attempts.py keeps per observation
@@ -41,6 +42,7 @@ def full_search(tasks: Path | None, task_id: str, step: dict) -> str:
 def measure(records: Path, tasks: Path | None) -> dict:
     per_task: dict[str, list[int]] = {}
     kinds: Counter[str] = Counter()
+    signal: Counter[str] = Counter()
     for line in records.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         found = exposure(row["steps"], row["resolved"], partial(full_search, tasks, row["task_id"]))
@@ -51,8 +53,18 @@ def measure(records: Path, tasks: Path | None) -> dict:
         kinds[found.kind] += 1
         kinds["unknown"] += found.repaired_before is None
         kinds["repaired then lost"] += found.repaired_before is True and not row["resolved"]
+        signal[("passed" if last_test_passed(row["steps"]) else "not passed") + (", resolved" if row["resolved"] else ", unresolved")] += 1
     return {"attempts": sum(c[0] for c in per_task.values()), "first_contact": dict(sorted(kinds.items())),
-            "tasks": dict(sorted(per_task.items()))}
+            "last_test": {**dict(sorted(signal.items())), "auc": signal_auc(signal)}, "tasks": dict(sorted(per_task.items()))}
+
+
+def signal_auc(signal: Counter[str]) -> float | None:
+    """AUC of the yes/no signal "the last test after the last edit passed" for the grade."""
+    hit, miss = signal["passed, resolved"], signal["not passed, resolved"]
+    false, right = signal["passed, unresolved"], signal["not passed, unresolved"]
+    if not hit + miss or not false + right:
+        return None
+    return 0.5 * (1 + hit / (hit + miss) - false / (false + right))
 
 
 def rate(pool: dict, column: int) -> dict[str, float]:

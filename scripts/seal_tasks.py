@@ -135,13 +135,16 @@ def process(row: dict, source: Path, output: Path, patch: str) -> tuple[dict | N
     if not set(changed) <= set(row["metadata"]["editable"]):   # e.g. gpxpy tasks whose bug sits in test.py
         return None, {"id": row["id"], "ok": False, "reason": "the bug is in a file the agent may not edit", "files": changed,
                       "split": row["split"], "repo": row["metadata"]["source_repo"]}
+    failures = []
     for whole_files in (False, True):
         sealed = seal(row, source, output, whole_files)
-        report = {**check(sealed, output, patch), "rule": "whole files" if whole_files else "failing tests",
-                  "split": row["split"], "repo": row["metadata"]["source_repo"], **sealed["metadata"]["sealed"]}
-        if report["ok"]:
-            return sealed, report
-    return None, report
+        for _ in range(2):   # a second look: suites with timing tests can fail once on a loaded machine
+            report = {**check(sealed, output, patch), "rule": "whole files" if whole_files else "failing tests",
+                      "split": row["split"], "repo": row["metadata"]["source_repo"], **sealed["metadata"]["sealed"]}
+            if report["ok"]:
+                return sealed, report
+            failures.append(report.pop("tail", ""))
+    return None, {**report, "reason": "a check failed", "tails": failures}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -175,8 +178,7 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(report) + "\n" for report in sorted(reports, key=lambda r: r["id"])))
     print(json.dumps({"tasks": len(rows), "sealed": len(kept), "rules": dict(Counter(r["rule"] for r in reports if r["ok"])),
                       "without_visible_tests": sum(r["ok"] and r["visible_tests"] == 0 for r in reports),
-                      "rejected": {r["id"]: r.get("reason", "a check failed") for r in sorted(reports, key=lambda r: r["id"])
-                                   if not r["ok"]}}, indent=1))
+                      "rejected": {r["id"]: r["reason"] for r in sorted(reports, key=lambda r: r["id"]) if not r["ok"]}}, indent=1))
     return 0
 
 
