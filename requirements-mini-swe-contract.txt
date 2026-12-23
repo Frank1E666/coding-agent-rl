@@ -1,5 +1,5 @@
 # Versions from the original verified mini-SWE-agent CPU integration.
--c runs/v5-followup-20261022-01/upstream-integration/requirements-observed.txt
+-c requirements-mini-swe-contract.constraints.txt
 Jinja2
 litellm
 platformdirs
