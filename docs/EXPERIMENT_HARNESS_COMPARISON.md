@@ -64,11 +64,21 @@
 - 只比较了一个外部 harness。
 - 模型名是滚动别名，服务商可能更新版本，运行日期见结果。
 
+## 补充：每题改为 1 次（写于 2026-12-23 06:53 UTC）
+
+运行约 5 分钟后只看了费用和调用次数，没有看任何修复结果。留出题的单次费用约为试跑的两倍：`qwen3.8-flash` 约 0.09 元，`qwen3.7-flash` 约 0.04 元。每题 2 次共需约 50 元，超过上限。于是停下来，做了三处改动：
+
+- 每个模型、每个 harness、每题只跑 1 次，共 384 次尝试。已经完成的 15 次保留，中断的 14 次重跑。
+- 两个运行的并发从 8 和 6 提高到 14 和 12。并发只影响用时。
+- 增加一项次要指标：每题对两个模型取平均后的差值，算法与主指标相同，用来弥补每题只有 1 次带来的噪声。
+
+主指标和判据不变。
+
 ## 运行
 
 ```bash
 python scripts/compare_harnesses.py run --tasks <封存任务>/eval.jsonl --output runs/compare-qwen3.8-flash \
-  --upstream-repo <mini-SWE-agent v3.1.0> --samples 2 --workers 8 --limit-yuan 21 \
+  --upstream-repo <mini-SWE-agent v3.1.0> --samples 1 --workers 14 --limit-yuan 19.7 \
   --model qwen3.8-flash --base-url https://dashscope.aliyuncs.com/compatible-mode/v1 \
   --api-key-env DASHSCOPE_API_KEY --price 1000000:0.8:0.16:2.7
 python scripts/compare_harnesses.py report --input runs/compare-qwen3.8-flash
