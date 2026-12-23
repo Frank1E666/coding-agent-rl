@@ -148,6 +148,14 @@ def test_cached_input_is_recorded_only_when_reported(server, details, expected):
     assert model(server).complete([], 17).cached_input_tokens == expected
 
 
+@pytest.mark.parametrize("field", ["reasoning_content", "reasoning"])
+def test_thinking_is_returned_under_either_name(server, field):
+    server.body["choices"][0]["message"][field] = "because"
+    assert model(server).complete([], 17).reasoning == "because"
+    server.body["choices"][0]["message"][field] = ""
+    assert model(server).complete([], 17).reasoning is None
+
+
 def test_credential_url_rejected():
     with pytest.raises(ValueError, match="credentials"):
         OpenAICompatibleModel(RunConfig(model="x", base_url="https://name:secret@example.com/v1"))

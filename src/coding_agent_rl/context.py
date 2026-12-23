@@ -92,8 +92,11 @@ class ContextManager:
             return [{"role": "user", "content": _event_text(event, revision, observation=observation, fixed=self.fixed_labels)}]
         if event.model_content is None:
             raise ValueError("Chat history requires original model_content; use transcript for legacy events or restore it from calls.jsonl")
+        reply = {"role": "assistant", "content": event.model_content}
+        if event.reasoning:   # recorded only when the run keeps it
+            reply["reasoning_content"] = event.reasoning
         return [
-            {"role": "assistant", "content": event.model_content},
+            reply,
             {"role": "user", "content": _event_header(event, revision, fixed=self.fixed_labels) + "Observation:\n"
              + (event.output if observation is None else observation)},
         ]

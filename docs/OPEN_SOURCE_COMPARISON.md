@@ -27,7 +27,7 @@
 | 评分与奖励 | 隔离评分器（`python -I -B`、唯一判定行、超时即失败），对照注入缺陷前的源码复核通过的补丁，11 道题有隐藏行为检查 | DeepSWE：选定的 F2P 和 P2P 测试在 5 分钟内全过得 1 分；OpenAI 审计发现难题里 59.4% 的测试有缺陷，过窄或过宽 | 本项目在测试过弱这一侧走得更远；保留，并在文档里与 OpenAI 的结论对照 |
 | 候选选择 | 按 agent 是否主动 `finish` 挑选：第十轮每题 8 次时期望成功率 14.58% → 21.15%；早停省 41% 输入 token | OpenHands 的 `AgentFinishedCritic` 用同一信号（finish 加非空补丁）；Agentless 对规范化后的补丁多数投票；R2E-Gym、DeepSWE 把执行型验证器和模型打分的验证器混合，SWE-RM 强调 AUC 和校准 | 两种都试过（[第十三轮](EXPERIMENT_SELECTION_ROUND13.md)）：补丁投票更差；验证器只学会了读最后一次测试结果，要在封存后的环境里重测 |
 | RL 配方 | 单卡共置 GRPO：clip-higher、TIS、token 级聚合、可选去掉 std 归一化、小批量、前缀打包、一步流水线、失稳检测 | DeepSWE 的 GRPO++：留一（LOO）优势、不加 KL、不加熵、去掉 std 归一化、按最大长度归一的序列聚合、对超长或超时轨迹做 compact filtering；SkyRL 还提供 RLOO、GSPO、CISPO 等 | LOO 优势和 compact filtering 作为可选项加入，默认不变 |
-| 评测 | 留出 4 个仓库 96 题，运行前冻结判据，按题配对 bootstrap | 业界从 SWE-bench Verified 转向 SWE-bench Pro、SWE-rebench、SWE-bench-Live；同一模型换 harness 分数可差 10 个点以上 | 继续用冻结判据；标准基准的无 Docker 子集列为后续选项 |
+| 评测 | 留出 4 个仓库 96 题，运行前冻结判据，按题配对 bootstrap | 业界从 SWE-bench Verified 转向 SWE-bench Pro、SWE-rebench、SWE-bench-Live；同一模型换 harness 分数可差 10 个点以上 | 与 mini-SWE-agent 用同一个模型实测过，[没有检测到差别](EXPERIMENT_HARNESS_COMPARISON.md)；继续用冻结判据；标准基准的无 Docker 子集列为后续选项 |
 
 ## Agent 循环与动作格式
 
@@ -49,6 +49,8 @@
 - 多出来的 `public_test`、`diff`、`remember`/`recall` 是方便小模型的快捷方式。
 
 差别在动作格式：本项目让模型在正文里输出 JSON，上述项目都用模型原生的工具调用（function calling）。第七轮的失稳就表现为 JSON 不合法的输出从约 1% 升到 74% 到 83%。改用原生工具调用，可以把这类格式错误交给 vLLM 的工具解析器和 chat template 处理。代价是动作格式变了，之前的策略需要在新格式上重新训练，所以列为计划项，不在已有轮次上改。
+
+用 API 模型时这个差别也看得到：2026-12-23 的[同模型对比](EXPERIMENT_HARNESS_COMPARISON.md)里，本项目有 4% 到 5% 的步骤是无效动作，多半是模型在 JSON 前面多说了一段话；mini-SWE-agent 的格式错误不到 1%。`reply_format=tolerant` 可以接受这类回复，默认关闭。
 
 ## 上下文管理
 

@@ -35,8 +35,9 @@
 | 训练一个 1.5B 验证器来挑选 | 25.00%，但不用训练的"最后一次测试通过"规则得到同样的结果 | [第十三轮 B](EXPERIMENT_SELECTION_ROUND13.md) |
 | 换成 3B 学生 | 11.46% 对 14.32%，−2.86 [−7.29, +0.91]，未检测到差别 | [第十二轮](EXPERIMENT_GRPO_ROUND12.md) |
 | 训练前用变异体预测哪些题的测试太弱 | AUC 0.70 [0.52, 0.85]，有作用但不强 | [奖励强度](ANALYSIS_REWARD_STRENGTH.md) |
+| 同一个 API 模型，本项目的 harness 对 mini-SWE-agent | `qwen3.8-flash`，61 题：修复率 85.2% 对 83.6%，+1.6 [−3.3, +6.6]；费用 0.115 对 0.134 元，−0.019 [−0.056, +0.015]。两项都没有检测到差别 | [harness 对比](EXPERIMENT_HARNESS_COMPARISON.md) |
 | 首次主动结束就停，不生成全部 8 份 | 期望通过率相同，第十轮预计少用 41% 的输入 token。历史记录回放 | [回放](FINISH_BUDGET.md) |
 
-已冻结、还没有运行：[第十一轮](EXPERIMENT_GRPO_ROUND11.md)换种子重复第八轮，[第十四轮](EXPERIMENT_SEALED_ROUND14.md)在看不到失败测试的环境里复评，[第十五轮](EXPERIMENT_SEALED_ROUND15.md)在这个环境里训练。
+已冻结、还没有运行：[第十一轮](EXPERIMENT_GRPO_ROUND11.md)换种子重复第八轮，[第十四轮](EXPERIMENT_SEALED_ROUND14.md)在看不到失败测试的环境里复评，[第十五轮](EXPERIMENT_SEALED_ROUND15.md)在这个环境里训练，[思考型模型的两个选项](EXPERIMENT_THINKING_HARNESS.md)的验证。
 
 第一到第十轮共用 38.2 GPU 小时，约 125 元。
