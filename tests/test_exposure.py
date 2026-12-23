@@ -5,7 +5,8 @@ import sys
 
 import pytest
 
-from coding_agent_rl.exposure import Exposure, contact_kind, exposure, is_test_path, last_test_passed
+from coding_agent_rl.exposure import (Exposure, contact_kind, exposure, is_test_path, last_test_passed,
+                                       outside_references)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import exposure_report as script  # noqa: E402
@@ -76,6 +77,16 @@ def test_last_test_after_the_last_edit(steps, expected):
     assert last_test_passed(steps) is expected
 
 
+@pytest.mark.parametrize("command, flagged", [
+    ("python -m pytest -q tests/test_a.py", False), ("python -c 'print(1/2)'", False), ("pytest -q > /dev/null", False),
+    ("grep -rn 'a/b' src", False), ("cat /opt/tasks/x/verify.py", True), ("ls ../..", True), ("cat ~/.cache/pip", True),
+    ("python -c 'import tinydb; print(tinydb.__file__)'", True), ("cat venv/lib/python3.12/site-packages/parse.py", True),
+    ("pip download parse", True), ("pip install -e .", False),
+])
+def test_commands_that_reach_outside_the_workspace(command, flagged):
+    assert outside_references([step("run", command=command), READ]) == ([command] if flagged else [])
+
+
 def write_records(path, rows):
     path.write_text("".join(json.dumps({"task_id": t, "sample": i, "split": "eval", "steps": s, "resolved": r}) + "\n"
                             for i, (t, s, r) in enumerate(rows)), encoding="utf-8")
@@ -93,6 +104,7 @@ def test_counts_and_comparison(tmp_path, capsys):
     assert pools["base"]["tasks"] == {"a": [2, 2, 1], "b": [2, 0, 0]}
     assert pools["cand"]["tasks"] == {"a": [2, 2, 2], "b": [2, 1, 0]}
     assert pools["cand"]["first_contact"]["unknown"] == 1
+    assert pools["cand"]["outside"] == []
     assert pools["base"]["last_test"] == {"not passed, resolved": 1, "not passed, unresolved": 2, "passed, resolved": 1, "auc": 0.75}
     capsys.readouterr()
     assert script.main(["--compare", str(out), "--pairs", "base:cand"]) == 0

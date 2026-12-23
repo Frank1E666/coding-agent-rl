@@ -10,7 +10,8 @@ output was cut is run again on the task's starting code to see whether it showed
 only touch source files, so the test files it matches are the same). --reviews names the manual review
 of a pool's passing patches; repairs it lists as weak are then left out of a fourth count. The first
 form writes per-task counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py. It
-also reports how well "the last test after the last edit passed" predicts the grade.
+also reports how well "the last test after the last edit passed" predicts the grade, and lists every
+shell command that names something outside the workspace, to be read by hand.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ import json
 from pathlib import Path
 
 from coding_agent_rl.environment import _repository_tool
-from coding_agent_rl.exposure import exposure, last_test_passed
+from coding_agent_rl.exposure import exposure, last_test_passed, outside_references
 from coding_agent_rl.selection import bootstrap
 
 CUT = 600   # characters extract_attempts.py keeps per observation
@@ -55,6 +56,7 @@ def measure(records: Path, tasks: Path | None, review: str | None = None) -> dic
     per_task: dict[str, list[int]] = {}
     kinds: Counter[str] = Counter()
     signal: Counter[str] = Counter()
+    outside: list[str] = []
     for line in records.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         found = exposure(row["steps"], row["resolved"], partial(full_search, tasks, row["task_id"]))
@@ -67,9 +69,10 @@ def measure(records: Path, tasks: Path | None, review: str | None = None) -> dic
         kinds[found.kind] += 1
         kinds["unknown"] += found.repaired_before is None
         kinds["repaired then lost"] += found.repaired_before is True and not row["resolved"]
+        outside += [f"{row['task_id']} s{row['sample']}: {command}" for command in outside_references(row["steps"])]
         signal[("passed" if last_test_passed(row["steps"]) else "not passed") + (", resolved" if row["resolved"] else ", unresolved")] += 1
     return {"attempts": sum(c[0] for c in per_task.values()), "first_contact": dict(sorted(kinds.items())),
-            "last_test": {**dict(sorted(signal.items())), "auc": signal_auc(signal)}, "tasks": dict(sorted(per_task.items()))}
+            "last_test": {**dict(sorted(signal.items())), "auc": signal_auc(signal)}, "outside": outside, "tasks": dict(sorted(per_task.items()))}
 
 
 def signal_auc(signal: Counter[str]) -> float | None:
