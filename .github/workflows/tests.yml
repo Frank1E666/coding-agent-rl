@@ -40,10 +40,19 @@ jobs:
           ref: a83fcae82d2a08f0ee0c688f9d137b3566c097f8
           path: .upstream/mini-swe-agent
           persist-credentials: false
+      - name: Check out mini-SWE-agent v3.1.0
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        uses: actions/checkout@v4
+        with:
+          repository: SWE-agent/mini-swe-agent
+          ref: eea7bc9f9c5eed05a176203c4eb8734c95d26e1e
+          path: .upstream/mini-swe-agent-3.1.0
+          persist-credentials: false
       - name: Run the real mini-SWE-agent CPU contract tests
         if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
         env:
           MINI_SWE_UPSTREAM_REPO: .upstream/mini-swe-agent
+          MINI_SWE_COMPARE_REPO: .upstream/mini-swe-agent-3.1.0
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
         run: |
@@ -51,6 +60,8 @@ jobs:
           source "$RUNNER_TEMP/mini-swe-contract/bin/activate"
           python -m pip install -r requirements-mini-swe-contract.txt
           python -m pytest -q tests/test_mini_swe_baseline.py -k real_upstream
+          # v3.1.0 in a second process: both releases are the package minisweagent
+          python -m pytest -q tests/test_compare_harnesses.py
   lint:
     runs-on: ubuntu-latest
     steps:
