@@ -102,6 +102,18 @@ def test_counts_and_comparison(tmp_path, capsys):
     assert report["before_contact"]["candidate"] == pytest.approx(0.5)
 
 
+def test_a_reviewed_pool_also_counts_restored_behaviour(tmp_path):
+    records = write_records(tmp_path / "r.jsonl", [("a", [EDIT, PUBLIC], True), ("a", [EDIT, PUBLIC], True), ("a", [RED, EDIT], True)])
+    review = tmp_path / "original_check.json"
+    review.write_text(json.dumps({"pools": {"p": {}}, "weak_patches": [{"pool": "p", "task_id": "a", "sample": 1, "kind": "mild"},
+                                                                       {"pool": "q", "task_id": "a", "sample": 0, "kind": "mild"}]}))
+    out = tmp_path / "pools.json"
+    script.main(["--pools", f"x={records}", "--reviews", f"x={review}:p", "--output", str(out)])
+    assert json.loads(out.read_text())["x"]["tasks"] == {"a": [3, 3, 2, 1]}
+    with pytest.raises(ValueError, match="no pool"):
+        script.weak_repairs(f"{review}:missing")
+
+
 def test_a_cut_search_is_run_again_on_the_starting_code(tmp_path):
     repo = tmp_path / "tasks" / "a" / "repo"
     (repo / "tests").mkdir(parents=True)
@@ -124,10 +136,10 @@ def test_the_published_document_matches_the_published_counts():
                        ("round4-relabel", "round5-eval-grpo"), ("round4-relabel", "round8-eval-grpo"),
                        ("round4-relabel", "round10-eval-grpo")]:
         row = script.compare(pools, base, cand)
-        for measure in ("graded", "before_contact"):
-            found = row[measure]
+        for found in (row[name] for name in ("graded", "before_contact", "before_contact_and_restored") if name in row):
             assert f"{100 * found['baseline']:.2f}% → {100 * found['candidate']:.2f}%" in text
             assert f"{points(found['delta'])} [{points(found['ci95'][0])}, {points(found['ci95'][1])}]" in text
+    assert "before_contact_and_restored" in script.compare(pools, "round4-relabel", "round8-eval-grpo")
     six = [pools[n]["last_test"] for n in ("round4-relabel", "round5-eval-grpo", "round7-eval-grpo", "round8-eval-grpo",
                                             "round9-eval-v26", "round10-eval-grpo")]
     wrong = sum(p.get("passed, unresolved", 0) + p.get("not passed, resolved", 0) for p in six)

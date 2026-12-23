@@ -29,7 +29,7 @@ SURFACE, INK, MUTED, GRID, DARK, LIGHT = "#ffffff", "#191919", "#666666", "#e6e6
 def rates(pool: dict) -> tuple[float, float]:
     """(repaired before contact, pass@1), each averaged over tasks, in percent."""
     tasks = pool["tasks"].values()
-    return (100 * sum(before / n for n, _, before in tasks) / len(tasks), 100 * sum(ok / n for n, ok, _ in tasks) / len(tasks))
+    return (100 * sum(c[2] / c[0] for c in tasks) / len(tasks), 100 * sum(c[1] / c[0] for c in tasks) / len(tasks))
 
 
 def bar(x: float, y: float, width: float, height: float, color: str, rounded: bool) -> str:

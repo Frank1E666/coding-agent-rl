@@ -1,14 +1,15 @@
 """Pass rates that count only repairs finished before the agent first touched the tests.
 
     python scripts/exposure_report.py --pools NAME=RECORDS.jsonl [...] --tasks SWESMITH/tasks \\
-        --output docs/data/test_visibility/pools.json
+        [--reviews NAME=original_check.json:POOL ...] --output docs/data/test_visibility/pools.json
     python scripts/exposure_report.py --compare docs/data/test_visibility/pools.json \\
         --pairs BASELINE:CANDIDATE [...]
 
 RECORDS come from extract_attempts.py. --tasks points at the built tasks; a search whose recorded
 output was cut is run again on the task's starting code to see whether it showed test files (edits
-only touch source files, so the test files it matches are the same). The first form writes per-task
-counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py. It
+only touch source files, so the test files it matches are the same). --reviews names the manual review
+of a pool's passing patches; repairs it lists as weak are then left out of a fourth count. The first
+form writes per-task counts, from which the second recomputes every comparison with the bootstrap of compare_pools.py. It
 also reports how well "the last test after the last edit passed" predicts the grade.
 """
 from __future__ import annotations
@@ -39,17 +40,30 @@ def full_search(tasks: Path | None, task_id: str, step: dict) -> str:
         return step["output"]
 
 
-def measure(records: Path, tasks: Path | None) -> dict:
+def weak_repairs(review: str) -> set[tuple[str, int]]:
+    """(task, sample) of the passing patches a review found not to restore the original behaviour."""
+    path, _, pool = review.rpartition(":")
+    rows = json.loads(Path(path).read_text(encoding="utf-8"))
+    if pool not in rows["pools"]:
+        raise ValueError(f"{path} has no pool {pool!r}")
+    return {(row["task_id"], row["sample"]) for row in rows["weak_patches"] if row["pool"] == pool}
+
+
+def measure(records: Path, tasks: Path | None, review: str | None = None) -> dict:
+    """Per task: attempts, passes, repairs complete before any test contact, and those that also restore the behaviour."""
+    weak = weak_repairs(review) if review else None
     per_task: dict[str, list[int]] = {}
     kinds: Counter[str] = Counter()
     signal: Counter[str] = Counter()
     for line in records.read_text(encoding="utf-8").splitlines():
         row = json.loads(line)
         found = exposure(row["steps"], row["resolved"], partial(full_search, tasks, row["task_id"]))
-        counts = per_task.setdefault(row["task_id"], [0, 0, 0])
+        counts = per_task.setdefault(row["task_id"], [0, 0, 0] if weak is None else [0, 0, 0, 0])
         counts[0] += 1
         counts[1] += row["resolved"]
         counts[2] += found.repaired_before is True
+        if weak is not None:
+            counts[3] += found.repaired_before is True and (row["task_id"], row["sample"]) not in weak
         kinds[found.kind] += 1
         kinds["unknown"] += found.repaired_before is None
         kinds["repaired then lost"] += found.repaired_before is True and not row["resolved"]
@@ -73,7 +87,10 @@ def rate(pool: dict, column: int) -> dict[str, float]:
 
 def compare(pools: dict, baseline: str, candidate: str) -> dict:
     report: dict = {"baseline": baseline, "candidate": candidate}
-    for name, column in (("graded", 1), ("before_contact", 2)):
+    measures = [("graded", 1), ("before_contact", 2), ("before_contact_and_restored", 3)]
+    if any(len(counts) < 4 for name in (baseline, candidate) for counts in pools[name]["tasks"].values()):
+        measures.pop()   # one of the pools was not reviewed
+    for name, column in measures:
         base, cand = rate(pools[baseline], column), rate(pools[candidate], column)
         tasks = sorted(base.keys() & cand.keys())
         deltas = [cand[t] - base[t] for t in tasks]
@@ -87,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--pools", nargs="+", metavar="NAME=RECORDS")
     parser.add_argument("--tasks", type=Path)
+    parser.add_argument("--reviews", nargs="+", metavar="NAME=FILE:POOL", default=[])
     parser.add_argument("--output", type=Path)
     parser.add_argument("--compare", type=Path)
     parser.add_argument("--pairs", nargs="+", metavar="BASELINE:CANDIDATE", default=[])
@@ -97,9 +115,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.output is None:
             parser.error("--pools needs --output")
         pools = {}
+        reviews = dict(spec.split("=", 1) for spec in args.reviews)
         for spec in args.pools:
             name, _, path = spec.partition("=")
-            pools[name] = measure(Path(path), args.tasks)
+            pools[name] = measure(Path(path), args.tasks, reviews.get(name))
             print(json.dumps({"pool": name, **{k: v for k, v in pools[name].items() if k != "tasks"}}), flush=True)
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(pools, separators=(",", ":")) + "\n", encoding="utf-8")
