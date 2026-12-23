@@ -25,10 +25,10 @@ def test_fixture_grades_bind_the_staged_bytes_and_ignore_the_source_path(fixture
     source.write_bytes(passing)
     process = environment._process
 
-    def replace_after_staging(command, cwd, timeout):
+    def replace_after_staging(command, cwd, timeout, **options):
         assert (cwd / "_private_verifier.py").read_bytes() == passing
         source.write_bytes(failing)
-        return process(command, cwd, timeout)
+        return process(command, cwd, timeout, **options)
 
     with monkeypatch.context() as patch:
         patch.setattr(environment, "_process", replace_after_staging)

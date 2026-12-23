@@ -1,14 +1,14 @@
-"""Build the README results tables and the forest plot from the frozen comparisons' raw outputs.
+"""Build the results tables and the forest plot from the frozen comparisons' raw outputs.
 
-    python scripts/results_table.py --check     # fail if a README or the figure differs from the data
+    python scripts/results_table.py --check     # fail if a page or the figure differs from the data
     python scripts/results_table.py --write     # rewrite them from the data
 
 docs/data/comparisons.json lists every frozen comparison: its raw compare_pools.py output, the
 decision rule the protocol fixed (superiority, or non-inferiority with a margin of 2 points) and
 the verdict the record states. Every number in the tables and the figure is read from the raw
 output, and a stated verdict that the interval does not support under its rule is an error.
-The tables live between <!-- results:start --> and <!-- results:end --> in README.md (Chinese)
-and README.en.md (English); the figure is docs/figures/frozen_comparisons.svg.
+The tables live between <!-- results:start --> and <!-- results:end --> in docs/RESULTS.md (Chinese)
+and docs/RESULTS.en.md (English); the figure is docs/figures/frozen_comparisons.svg.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "docs/data/comparisons.json"
-READMES = {"zh": ROOT / "README.md", "en": ROOT / "README.en.md"}
+PAGES = {"zh": ROOT / "docs/RESULTS.md", "en": ROOT / "docs/RESULTS.en.md"}
 FIGURE = ROOT / "docs/figures/frozen_comparisons.svg"
 START, END = "<!-- results:start -->", "<!-- results:end -->"
 MARGIN = 2.0   # non-inferiority margin, percentage points
@@ -67,7 +67,7 @@ def table(rows: list[dict], lang: str) -> str:
             candidate = f"**{candidate}**"
         if bold == "both":
             delta = f"**{delta}**"
-        link = f"docs/{row['record']}"
+        link = row["record"]
         lines.append(f"| {text['experiment']} | {row['baseline']:.2f}% → {candidate} | {delta} | {text['verdict']} | "
                      f"[{text['link']}]({link}) |")
     return "\n".join(lines)
@@ -122,7 +122,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     rows = load()
     check(rows)
-    wanted = {path: splice(path.read_text(encoding="utf-8"), table(rows, lang), path) for lang, path in READMES.items()}
+    wanted = {path: splice(path.read_text(encoding="utf-8"), table(rows, lang), path) for lang, path in PAGES.items()}
     wanted[FIGURE] = figure(rows)
     stale = [path for path, text in wanted.items() if not path.exists() or path.read_text(encoding="utf-8") != text]
     if args.write:

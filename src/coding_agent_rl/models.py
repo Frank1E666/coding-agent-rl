@@ -5,7 +5,9 @@ import hashlib
 import json
 import http.client
 import os
+import random
 import struct
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -16,6 +18,19 @@ from .schema import ModelResponse, RunConfig
 
 class ModelError(RuntimeError):
     pass
+
+
+REFUSED_STATUS = frozenset({429, 500, 502, 503, 504})
+LONGEST_WAIT_SECONDS = 60.0
+
+
+def retry_delay(attempt: int, retry_after: str | None) -> float:
+    """Seconds before resending: the provider's Retry-After when it is a number, else 2, 4, 8 ... with jitter."""
+    try:
+        seconds = float(retry_after or "")
+    except ValueError:
+        seconds = 2.0 ** (attempt + 1) * random.uniform(0.75, 1.25)
+    return min(max(seconds, 0.0), LONGEST_WAIT_SECONDS)
 
 
 def token_digest(ids: list[int]) -> str:
@@ -73,16 +88,7 @@ class OpenAICompatibleModel:
             headers["Authorization"] = "Bearer " + self.key
         request = urllib.request.Request(self.url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST")
         try:
-            # No retry or redirect: failed billed requests have unknown usage.
-            with self._opener.open(request, timeout=self.config.timeout_seconds) as response:
-                raw = response.read(8_000_001)
-            if len(raw) > 8_000_000:
-                raise ModelError("Provider response exceeds the 8 MB response limit; usage unknown")
-            data = json.loads(raw)
-        except urllib.error.HTTPError as exc:
-            # Provider error bodies can echo keys or full prompts. Never persist them.
-            exc.close()
-            raise ModelError(f"Provider HTTP {exc.code}; request was not retried; usage may be unknown") from None
+            data = json.loads(self._send(request))
         except (OSError, json.JSONDecodeError, UnicodeError, http.client.HTTPException) as exc:
             raise ModelError(f"Provider transport/JSON failure ({type(exc).__name__}); usage unknown; no retry") from None
         try:
@@ -96,6 +102,8 @@ class OpenAICompatibleModel:
                 raise ValueError("invalid model name")
             if any(type(x) is not int or x < 0 for x in (input_tokens, output_tokens)):
                 raise ValueError("invalid token usage")
+            details = usage.get("prompt_tokens_details")
+            cached = details.get("cached_tokens") if isinstance(details, dict) else None
         except (KeyError, IndexError, TypeError, ValueError):
             raise ModelError("Endpoint must return text content, a string model name when present, and non-negative integer prompt_tokens/completion_tokens; usage unknown") from None
         finish = data["choices"][0].get("finish_reason")
@@ -120,7 +128,27 @@ class OpenAICompatibleModel:
                                  "vLLM needs logprobs=true, return_tokens_as_token_ids=true and return_token_ids=true") from None
         return ModelResponse(content, input_tokens, output_tokens, "provider", actual_model,
                              completion_token_ids=token_ids, completion_logprobs=logprobs,
-                             finish_reason=finish if isinstance(finish, str) else None, prompt_token_digest=digest)
+                             finish_reason=finish if isinstance(finish, str) else None, prompt_token_digest=digest,
+                             cached_input_tokens=cached if type(cached) is int and cached >= 0 else None)
+
+    def _send(self, request: urllib.request.Request) -> bytes:
+        """One billed completion. Only a refusal without a completion is sent again, never a request
+        whose response was lost: that one may have been billed and its usage is unknown."""
+        for attempt in range(self.config.api_max_retries + 1):
+            try:
+                with self._opener.open(request, timeout=self.config.timeout_seconds) as response:
+                    raw = response.read(8_000_001)
+                if len(raw) > 8_000_000:
+                    raise ModelError("Provider response exceeds the 8 MB response limit; usage unknown")
+                return raw
+            except urllib.error.HTTPError as exc:
+                # Provider error bodies can echo keys or full prompts. Never persist them.
+                exc.close()
+                if exc.code not in REFUSED_STATUS or attempt == self.config.api_max_retries:
+                    sent = f"sent {attempt + 1} times" if attempt else "request was not retried"
+                    raise ModelError(f"Provider HTTP {exc.code}; {sent}; usage may be unknown") from None
+                time.sleep(retry_delay(attempt, exc.headers.get("Retry-After") if exc.headers else None))
+        raise AssertionError("unreachable")
 
 
 class ScriptedModel:

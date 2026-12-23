@@ -23,9 +23,9 @@
 |---|---|---|---|
 | Agent 循环 | 约 12 个 JSON 工具（检索、分页读取、按行替换、写文件、运行命令、公开测试、diff、记忆、`finish`），每条命令单独起进程 | mini-SWE-agent 只给 bash，线性消息历史即训练数据；R2E-Gym 和 DeepSWE 用 4 个工具（bash、搜索、字符串替换编辑器、finish）；OpenHands 用终端加字符串替换编辑器 | 工具集与 R2E/OpenHands 同类，保留；动作格式改为模型原生的工具调用，列入计划 |
 | 上下文管理 | 滑动窗口、观测遮蔽、滚动摘要，共用一个 token 预算账本 | mini-SWE-agent 在用到窗口 90% 时截断最早的轮次或让模型写结构化摘要；SWE-agent 只保留最近 N 条观测；OpenHands 用可组合的 condenser | 三种做法本项目都有，且按 tokenizer 精确计数；保留 |
-| 执行环境 | 不用 Docker：每个仓库一个 venv，命令以 `nobody` 身份运行，CPU、内存、时间有上限 | SWE-smith、R2E-Gym、DeepSWE 用每仓库或每题一个 Docker 镜像；SWE-MiniSandbox 用 chroot 加 mount namespace，存储降到 Docker 的约 5% | 方向与 SWE-MiniSandbox 一致；可选的 bubblewrap 文件系统隔离列入计划 |
+| 执行环境 | 不用 Docker：每个仓库一个 venv，命令以 `nobody` 身份运行，CPU、内存、时间有上限 | SWE-smith、R2E-Gym、DeepSWE 用每仓库或每题一个 Docker 镜像；SWE-MiniSandbox 用 chroot 加 mount namespace，存储降到 Docker 的约 5% | 方向与 SWE-MiniSandbox 一致；允许非特权命名空间的机器上可以改用 bubblewrap 沙箱（2026-12-23） |
 | 评分与奖励 | 隔离评分器（`python -I -B`、唯一判定行、超时即失败），对照注入缺陷前的源码复核通过的补丁，11 道题有隐藏行为检查 | DeepSWE：选定的 F2P 和 P2P 测试在 5 分钟内全过得 1 分；OpenAI 审计发现难题里 59.4% 的测试有缺陷，过窄或过宽 | 本项目在测试过弱这一侧走得更远；保留，并在文档里与 OpenAI 的结论对照 |
-| 候选选择 | 按 agent 是否主动 `finish` 挑选：第十轮每题 8 次时期望成功率 14.58% → 21.15%；早停省 41% 输入 token | OpenHands 的 `AgentFinishedCritic` 用同一信号（finish 加非空补丁）；Agentless 对规范化后的补丁多数投票；R2E-Gym、DeepSWE 把执行型验证器和模型打分的验证器混合，SWE-RM 强调 AUC 和校准 | 缺一个学出来的验证器和补丁投票；列为下一项实验 |
+| 候选选择 | 按 agent 是否主动 `finish` 挑选：第十轮每题 8 次时期望成功率 14.58% → 21.15%；早停省 41% 输入 token | OpenHands 的 `AgentFinishedCritic` 用同一信号（finish 加非空补丁）；Agentless 对规范化后的补丁多数投票；R2E-Gym、DeepSWE 把执行型验证器和模型打分的验证器混合，SWE-RM 强调 AUC 和校准 | 两种都试过（[第十三轮](EXPERIMENT_SELECTION_ROUND13.md)）：补丁投票更差；验证器只学会了读最后一次测试结果，要在封存后的环境里重测 |
 | RL 配方 | 单卡共置 GRPO：clip-higher、TIS、token 级聚合、可选去掉 std 归一化、小批量、前缀打包、一步流水线、失稳检测 | DeepSWE 的 GRPO++：留一（LOO）优势、不加 KL、不加熵、去掉 std 归一化、按最大长度归一的序列聚合、对超长或超时轨迹做 compact filtering；SkyRL 还提供 RLOO、GSPO、CISPO 等 | LOO 优势和 compact filtering 作为可选项加入，默认不变 |
 | 评测 | 留出 4 个仓库 96 题，运行前冻结判据，按题配对 bootstrap | 业界从 SWE-bench Verified 转向 SWE-bench Pro、SWE-rebench、SWE-bench-Live；同一模型换 harness 分数可差 10 个点以上 | 继续用冻结判据；标准基准的无 Docker 子集列为后续选项 |
 
@@ -75,7 +75,9 @@ SWE-MiniSandbox 还报告了两个数字：环境准备时间是 Docker 的约 2
 
 本项目在 2026-11 构建 SWE-smith 任务时就选择了不用 Docker，与 SWE-MiniSandbox 的方向一致。它在两点上更进一步：
 - 评分器在干净的副本上只应用允许修改的源码，再运行可信的测试；
-- 准入时要求干净测试两次通过、注入的缺陷至少让一个测试失败、结果稳定，288 题全部通过准入。
+- 准入时要求干净测试两次通过、注入的缺陷至少让一个测试失败、结果稳定，288 题全部通过准入。2026-12-23 又加上"缺陷必须在 agent 可编辑的文件里"，排除 10 题。
+
+有一步当时漏掉了：SWE-smith 官方会从任务分支里删掉含有失败测试的文件，本项目没有删，agent 在前十三轮一直能看到评分用的测试。影响和修复见 [TEST_VISIBILITY.md](TEST_VISIBILITY.md)。
 
 缺的是文件系统隔离：agent 的命令理论上能读到工作区以外、`nobody` 有权限读的文件。mini-SWE-agent 提供了基于 bubblewrap 的环境（非特权、可关网络、只读绑定）。
 
@@ -85,6 +87,8 @@ SWE-MiniSandbox 还报告了两个数字：环境准备时间是 Docker 的约 2
 - 也没有安装 bubblewrap。
 
 所以 bubblewrap 和 SWE-MiniSandbox 的 chroot 加 mount 命名空间方案在这类非特权 GPU 容器里都跑不起来。只用 chroot 而没有绑定挂载，就得把整个解释器和依赖拷进每个根目录，代价接近镜像。本项目的进程级隔离是在这个约束下的选择：命令以 `nobody` 运行，加资源上限；评分器在干净副本上另起进程；任务文件对 `nobody` 只读。
+
+2026-12-23 起，允许非特权命名空间的机器可以用 `--environment bubblewrap`（[`sandbox.py`](../src/coding_agent_rl/sandbox.py)）。与 mini-SWE-agent 的 bubblewrap 环境相比有三点不同：默认断网，只留沙箱内的本机回环；只挂载 PATH 上解释器所在的目录，看不到家目录和其他任务；评分器也在沙箱里运行，因为它执行的是模型写的代码。
 
 ## 评分与奖励
 
@@ -120,7 +124,7 @@ OpenAI 在 2026-02-23 的说明里，审计了 o3 在 64 次运行中不能稳�
 
 OpenHands 的 SDK 还把 critic 用在运行时：agent 调用 finish 时，如果分数低于阈值，就追加一条提示让它继续修改。
 
-本项目的 finish 选择在第十轮把每题 8 次的期望成功率从 14.58% 提到 21.15%，同一批候选的 pass@8 是 25.00%。两者之间还有 3.85 个百分点的空间，学出来的验证器或补丁投票可能拿到一部分。所需数据已经在 GPU 主机上：训练集上各轮 GRPO 的 rollout 都带补丁和通过与否的标签。留出仓库上的评测池可以用来检验，验证器训练时看不到这些仓库。
+本项目的 finish 选择在第十轮把每题 8 次的期望成功率从 14.58% 提到 21.15%，同一批候选的 pass@8 是 25.00%。两者之间还有 3.85 个百分点的空间，学出来的验证器或补丁投票可能拿到一部分。所需数据是训练集上各轮 GRPO 的 rollout，都带补丁和通过与否的标签。结果见[第十三轮](EXPERIMENT_SELECTION_ROUND13.md)：验证器拿到了全部空间，但一条不用训练的规则也能做到，因为评分测试对 agent 可见。
 
 ## 强化学习配方
 
@@ -173,10 +177,11 @@ DeepSWE 在 GRPO 上做了 7 处修改，这里逐条与本项目对照。
 | P0 | 项目更名为 coding-agent-rl，README 按 coding agent 的主线重写 | — | 否 | 更名已完成（PR #102），README 待重写 |
 | P0 | 候选选择模块：finish critic、空补丁过滤、规范化补丁投票、按分数选择、混合；离线 best-of-n 评估 | OpenHands、Agentless | 否 | 已完成（PR #103） |
 | P0 | GRPO 的 LOO 优势和 compact filtering，作为可选项，配单元测试 | DeepSWE、SkyRL | 否 | 已完成（PR #103） |
-| P1 | 从各轮训练 rollout 构建验证器数据集，训练免执行验证器（YES/NO），冻结协议后在留出仓库上报告 AUC、ECE、best-of-8 | SWE-Gym、SWE-RM | 是，约 3 小时 | 计划 |
-| P1 | 运行已冻结的第十二轮（3B 学生）和第十一轮（换种子复现） | — | 是，约 13 小时 | 已冻结，待 GPU |
+| P1 | 从各轮训练 rollout 构建验证器数据集，训练免执行验证器（YES/NO），冻结协议后在留出仓库上报告 AUC、ECE、best-of-8 | SWE-Gym、SWE-RM | 是，约 3 小时 | 已完成（第十三轮 B），结论是环境有泄漏 |
+| P0 | 把失败测试移出 agent 的工作区，逐题核对，再复评和重训 | SWE-smith 官方流程、SWE-bench | 复评和重训需要，约 6 小时 | 环境已完成；第十四、十五轮已冻结，待 GPU |
+| P1 | 运行已冻结的第十二轮（3B 学生）和第十一轮（换种子复现） | — | 是，约 13 小时 | 第十二轮已完成，未检测到差别；第十一轮待 GPU |
 | P2 | 原生工具调用的动作格式，与 JSON 格式比较无效动作比例 | mini-SWE-agent、R2E-Gym | 是 | 计划 |
-| P2 | bubblewrap 文件系统隔离作为可选执行后端 | mini-SWE-agent | 否 | 不可行：GPU 主机禁止用户和 mount 命名空间（见上文） |
+| P2 | bubblewrap 文件系统隔离作为可选执行后端 | mini-SWE-agent | 否 | 已完成（2026-12-23），用于允许非特权命名空间的机器；GPU 主机不允许，仍用 `nobody` 加权限隔离（见上文） |
 | P3 | SWE-bench Verified 纯 Python 子集的无 Docker 评测 | SWE-MiniSandbox | 是 | 待定 |
 
 ## 来源

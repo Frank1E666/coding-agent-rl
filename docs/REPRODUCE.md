@@ -46,7 +46,15 @@ mypy                                    # 核心库的类型检查，配置在 p
   - 种子固定为 20261105，12 个仓库中 8 个作训练、4 个作留出（funcy、tomli、parse、tinydb）。
   - 每个仓库最多 24 个实例，筛选条件是补丁只改 1 个文件、1 ≤ F2P ≤ 20、P2P ≤ 2000。
 - 把 `instances.jsonl` 和 12 个仓库的镜像克隆（目录名即 SWE-smith 的 repo 名）打包成数据包，作为部署的输入。
-- 准入在 GPU 主机上进行（见第 3 步），预期 288/288 题通过、37,237 个 P2P 测试 0 丢弃。准入记录写在 `admission.jsonl`，每题包含干净代码和带 bug 代码上的测试耗时，按题时限就由它推出。
+- 准入在 GPU 主机上进行（见第 3 步）。第一到第十三轮是 288/288 题通过、37,237 个 P2P 测试 0 丢弃。现在的构建脚本还要求缺陷在 agent 可编辑的文件里，会排除 10 道 gpxpy 训练题，预期 278 题。准入记录写在 `admission.jsonl`，每题包含干净代码和带 bug 代码上的测试耗时，按题时限就由它推出。
+
+- **封存。** 从第十四轮起，agent 使用封存后的任务：会暴露缺陷的测试和它们的副本不在工作区里，只在评分时还原，虚拟环境里的原包源码和 `pip` 也被删除（原因见 [TEST_VISIBILITY.md](TEST_VISIBILITY.md)）。这一步只需要 CPU，8 核约 10 分钟，对每道题都会核对"看得见的测试和示例没有一个只在有缺陷的代码上失败，评分器判失败，换回原始源码后判通过"：
+
+```bash
+python scripts/seal_tasks.py --tasks swesmith --instances instances.jsonl --output swesmith-sealed --venvs <venv 目录>
+```
+
+  结果写在 `sealing.jsonl`。第十四轮的驱动脚本会在需要时自动执行这一步。封存不应当改变任何评分，可以用 `scripts/replay_sealed_grades.py` 重放历史补丁来核对。
 
 ## 3. 部署到 GPU 主机
 

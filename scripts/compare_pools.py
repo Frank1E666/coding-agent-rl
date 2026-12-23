@@ -6,6 +6,10 @@ both pools, with a percentile bootstrap over tasks for a 95% interval.
 Ungraded attempts are excluded and counted, never scored as failures.
 With --drop-flagged, resolved attempts whose patch tripped a tamper signal
 (the protocol's suspicious samples) are dropped from both pools and counted.
+
+--minus BASELINE CANDIDATE asks whether the gain differs between two settings: it subtracts that
+pair's difference on each task, so the interval is for "gain here minus gain there".
+--exclude-repo NAME leaves out the tasks whose ID starts with NAME.
 """
 from __future__ import annotations
 
@@ -32,6 +36,10 @@ def per_task(path: Path, split: str, drop_flagged: bool = False) -> tuple[dict[s
     return {task: sum(v) / len(v) for task, v in attempts.items()}, ungraded, dropped
 
 
+def paired_deltas(base: dict[str, float], cand: dict[str, float]) -> dict[str, float]:
+    return {task: cand[task] - base[task] for task in base.keys() & cand.keys()}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
@@ -41,11 +49,18 @@ def main() -> int:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--drop-flagged", action="store_true",
                         help="drop resolved attempts with patch tamper signals from both pools")
+    parser.add_argument("--minus", type=Path, nargs=2, metavar=("BASELINE", "CANDIDATE"))
+    parser.add_argument("--exclude-repo", action="append", default=[], metavar="NAME")
     args = parser.parse_args()
     base, base_ungraded, base_dropped = per_task(args.baseline, args.split, args.drop_flagged)
     cand, cand_ungraded, cand_dropped = per_task(args.candidate, args.split, args.drop_flagged)
-    tasks = sorted(base.keys() & cand.keys())
-    deltas = [cand[t] - base[t] for t in tasks]
+    gains = paired_deltas(base, cand)
+    other: dict[str, float] = {}
+    if args.minus:
+        other = paired_deltas(*(per_task(path, args.split, args.drop_flagged)[0] for path in args.minus))
+        gains = {task: gain - other[task] for task, gain in gains.items() if task in other}
+    tasks = sorted(task for task in gains if not task.startswith(tuple(args.exclude_repo) or ("\0",)))
+    deltas = [gains[t] for t in tasks]
     rng = random.Random(args.seed)
     boots = sorted(sum(rng.choice(deltas) for _ in deltas) / len(deltas) for _ in range(args.resamples))
     low, high = boots[int(0.025 * args.resamples)], boots[int(0.975 * args.resamples) - 1]
@@ -58,6 +73,11 @@ def main() -> int:
               "ungraded_attempts": {"baseline": base_ungraded, "candidate": cand_ungraded},
               "dropped_flagged": {"baseline": base_dropped, "candidate": cand_dropped} if args.drop_flagged else None,
               "unpaired_tasks": sorted(base.keys() ^ cand.keys())}
+    if args.minus:
+        report["gain_here"] = sum(cand[t] - base[t] for t in tasks) / len(tasks)
+        report["gain_there"] = sum(other[t] for t in tasks) / len(tasks)
+    if args.exclude_repo:
+        report["excluded_repos"] = args.exclude_repo
     print(json.dumps(report, indent=1))
     return 0
 

@@ -1,0 +1,52 @@
+{
+ "validation": {
+  "attempts": 574,
+  "resolved": 40,
+  "auc": 0.9899812734082397,
+  "ece": 0.003494556079809174
+ },
+ "pools": {
+  "round4_relabel_sft": {
+   "attempts": 768,
+   "resolved": 53,
+   "auc": 1.0,
+   "ece": 0.005201733159433767
+  },
+  "round5_eval": {
+   "attempts": 766,
+   "resolved": 94,
+   "auc": 1.0,
+   "ece": 0.0047168009437531105
+  },
+  "round7_eval": {
+   "attempts": 768,
+   "resolved": 83,
+   "auc": 1.0,
+   "ece": 0.007056908044641355
+  },
+  "round8_eval": {
+   "attempts": 768,
+   "resolved": 110,
+   "auc": 1.0,
+   "ece": 0.0067965940601008405
+  },
+  "round9_eval": {
+   "attempts": 768,
+   "resolved": 83,
+   "auc": 1.0,
+   "ece": 0.007340600668702758
+  },
+  "round10_eval": {
+   "attempts": 768,
+   "resolved": 112,
+   "auc": 1.0,
+   "ece": 0.005986582073722005
+  }
+ },
+ "train_loss_first_tenth": 0.2684834408076639,
+ "train_loss_last_tenth": 0.03591031885855304,
+ "seconds": {
+  "train": 5356,
+  "score": 738
+ }
+}

@@ -484,10 +484,13 @@ class LocalEnvironment:
         if self.workspace.exists():
             raise EnvironmentError(f"refusing to overwrite an existing workspace: {self.workspace}")
         shutil.copytree(source, self.workspace, ignore=shutil.ignore_patterns(".git", "__pycache__", ".pytest_cache"))
+        self.workdir = str(self.workspace)
         self._git_init()
 
     def _git_init(self) -> None:
-        for command in (["git", "init", "-q"], ["git", "add", "--", "."],
+        # Keep file bytes as they are. Git for Windows converts line endings unless the repository says otherwise.
+        for command in (["git", "init", "-q"], ["git", "config", "core.autocrlf", "false"], ["git", "config", "core.safecrlf", "false"],
+                        ["git", "add", "--", "."],
                         ["git", "-c", "user.name=Budget Agent", "-c", "user.email=local@invalid", "commit", "-qm", "Fixture baseline"]):
             result = _process(command, self.workspace, 30)
             if not result["ok"]:
@@ -496,19 +499,27 @@ class LocalEnvironment:
     def _editable(self, relative: str) -> bool:
         return _editable(relative, self.task.metadata.get("editable"))
 
+    def _launch(self, command: str | list[str], cwd: Path, timeout: int, *, shell: bool = False,
+                env: dict[str, str] | None = None) -> dict[str, Any]:
+        """Start one agent or grader command. The sandboxed environment overrides only this."""
+        return _process(command, cwd, timeout, shell=shell, env=env)
+
     def _command_env(self) -> dict[str, str]:
         """Agent commands see the task's interpreter; `{workspace}` names this attempt's copy."""
-        extra = {key: str(value).replace("{workspace}", str(self.workspace))
+        extra = {key: str(value).replace("{workspace}", self.workdir)
                  for key, value in (self.task.metadata.get("exec_env") or {}).items()}
         policy = self.task.metadata.get("network_policy")
         if policy == "deny":
             # Best effort, not a sandbox: well-behaved clients (pip, curl, wget,
             # git, requests) honour these, raw sockets do not. Blocks fetching
             # the upstream fix, a reward hack seen in large-scale code RL.
+            # Loopback stays open: test suites start local servers. Until round 13
+            # it was closed, and h11's public_test failed even on correct code.
             dead = "http://127.0.0.1:9"
             extra.update({name: dead for name in ("http_proxy", "https_proxy", "all_proxy",
                                                    "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY")})
-            extra.update(no_proxy="", NO_PROXY="", PIP_NO_INDEX="1", GIT_TERMINAL_PROMPT="0")
+            local = "localhost,127.0.0.1,::1"
+            extra.update(no_proxy=local, NO_PROXY=local, PIP_NO_INDEX="1", GIT_TERMINAL_PROMPT="0")
         elif policy is not None:
             raise EnvironmentError(f"unknown network_policy: {policy!r}")
         return _safe_env(extra)
@@ -523,11 +534,11 @@ class LocalEnvironment:
             if tool in {"read_file", "list_files", "search", "write_file", "edit_file", "replace_lines"}:
                 text = _repository_tool(self.workspace, action, self.task.metadata.get("editable"))
             elif tool == "run":
-                return _process(_memory_limited(str(action["command"]), self.config), self.workspace,
-                                _task_timeout(self.task, self.config), shell=True, env=self._command_env())
+                return self._launch(_memory_limited(str(action["command"]), self.config), self.workspace,
+                                    _task_timeout(self.task, self.config), shell=True, env=self._command_env())
             elif tool == "public_test":
-                return _process(_memory_limited(self.task.test_command, self.config), self.workspace,
-                                _task_timeout(self.task, self.config), env=self._command_env())
+                return self._launch(_memory_limited(self.task.test_command, self.config), self.workspace,
+                                    _task_timeout(self.task, self.config), env=self._command_env())
             elif tool == "diff":
                 text = self.patch()
             else:
@@ -557,10 +568,10 @@ class LocalEnvironment:
                 original = io.StringIO((before or b"").decode("utf-8"), newline="\n").readlines()
                 modified = io.StringIO((after or b"").decode("utf-8"), newline="\n").readlines()
             except UnicodeDecodeError as exc:
-                if self._editable(name):  # graded source must never be exported lossily
+                if before is not None and self._editable(name):  # graded source must never be exported lossily
                     raise EnvironmentError(f"Cannot export non-UTF-8 fixture file as a text patch: {name}") from exc
-                # Not graded (e.g. a coverage database a test run wrote): record it as git does
-                # instead of failing the export and with it the whole attempt's grade.
+                # Not graded, or new (e.g. a coverage database a test run wrote): record it as git
+                # does instead of failing the export and with it the whole attempt's grade.
                 chunks.append(f"Binary files {'a/' + name if before is not None else '/dev/null'} and "
                               f"{'b/' + name if after is not None else '/dev/null'} differ\n")
                 continue
@@ -588,7 +599,7 @@ class LocalEnvironment:
                 _write_grading_tree(grading, self.baseline, current, graded)
                 verifier_sha256 = _stage_verifier(verifier, grading)
                 command, marker = _verification_command(sys.executable)
-                result = _process(_memory_limited(command, self.config), grading, _task_timeout(self.task, self.config))
+                result = self._launch(_memory_limited(command, self.config), grading, _task_timeout(self.task, self.config))
             grade = _fixture_grade(result, marker, verifier_sha256, started,
                                    memory_limited=self.config.command_memory_mb is not None)
             if protected:
@@ -647,7 +658,10 @@ class DockerEnvironment:
             self.provenance.update(task_base_commit=expected, image_checkout=self.base_commit)
 
     def _exec(self, command: list[str]) -> dict[str, Any]:
-        result = _process(["docker", "exec", "-w", self.workdir, self.container, *command], self.run_dir, self.config.timeout_seconds)
+        # The image brings its own interpreter, so a task's PATH does not apply here; its other settings do.
+        settings = [part for key, value in (self.task.metadata.get("exec_env") or {}).items() if key != "PATH"
+                    for part in ("-e", f"{key}={str(value).replace('{workspace}', self.workdir)}")]
+        result = _process(["docker", "exec", *settings, "-w", self.workdir, self.container, *command], self.run_dir, self.config.timeout_seconds)
         if result.get("timed_out"):
             # Killing docker exec alone does not terminate container processes.
             _process(["docker", "kill", self.container], self.run_dir, 15)
@@ -745,6 +759,10 @@ def create_environment(task: Task, config: RunConfig, run_dir: Path) -> LocalEnv
         return DockerEnvironment(task, config, run_dir)
     if task.kind == "swebench":
         raise EnvironmentError("SWE-bench tasks require environment=docker")
+    if config.environment == "bubblewrap":
+        from .sandbox import BubblewrapEnvironment
+        return BubblewrapEnvironment(task, config, run_dir)
     if config.provider != "scripted" and not config.allow_local_execution:
-        raise EnvironmentError("Local execution is not sandboxed. Use Docker or explicitly set allow_local_execution=true.")
+        raise EnvironmentError("Local execution is not sandboxed. Use Docker, --environment bubblewrap on Linux, "
+                               "or explicitly set allow_local_execution=true.")
     return LocalEnvironment(task, config, run_dir)

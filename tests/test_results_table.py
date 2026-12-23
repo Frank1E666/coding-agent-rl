@@ -1,4 +1,4 @@
-"""The README results tables and the forest plot are generated from the raw comparison outputs."""
+"""The results tables and the forest plot are generated from the raw comparison outputs."""
 import importlib.util
 import json
 from pathlib import Path
@@ -12,7 +12,7 @@ results_table = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(results_table)
 
 
-def test_the_readmes_and_the_figure_match_the_raw_outputs():
+def test_the_pages_and_the_figure_match_the_raw_outputs():
     assert results_table.main(["--check"]) == 0
 
 

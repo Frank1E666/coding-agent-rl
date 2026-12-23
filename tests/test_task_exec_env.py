@@ -74,10 +74,25 @@ def test_network_deny_policy_points_clients_at_a_dead_proxy(tmp_path):
              f'(\'https_proxy\', \'HTTP_PROXY\', \'NO_PROXY\', \'PIP_NO_INDEX\')}}))"')
     shown = json.loads(env.execute({"tool": "run", "command": probe})["output"].strip().splitlines()[-1])
     assert shown == {"https_proxy": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9",
-                     "NO_PROXY": "", "PIP_NO_INDEX": "1"}
+                     "NO_PROXY": "localhost,127.0.0.1,::1", "PIP_NO_INDEX": "1"}
     fetch = (f'"{sys.executable}" -c "import urllib.request; '
              f'urllib.request.urlopen(\'http://example.com\', timeout=5)"')
     assert not env.execute({"tool": "run", "command": fetch})["ok"]
+
+
+def test_network_deny_policy_leaves_loopback_open(tmp_path):
+    # h11's suite requests a page from a server it starts itself; with loopback behind the dead
+    # proxy, public_test failed on every attempt whatever the code did (rounds 1 to 13).
+    (tmp_path / "page").write_text("served locally")
+    code = ("import functools, http.server, threading, urllib.request;"
+            f"h = functools.partial(http.server.SimpleHTTPRequestHandler, directory={str(tmp_path)!r});"
+            "s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h);"
+            "threading.Thread(target=s.serve_forever, daemon=True).start();"
+            "print(urllib.request.urlopen('http://127.0.0.1:%d/page' % s.server_port, timeout=10).read())")
+    (tmp_path / "check.py").write_text(code)
+    env = LocalEnvironment(make_task(tmp_path, network_policy="deny"), RunConfig(), tmp_path / "run")
+    result = env.execute({"tool": "run", "command": f'"{sys.executable}" "{tmp_path / "check.py"}"'})
+    assert result["ok"] and "served locally" in result["output"], result["output"]
 
 
 def test_unknown_network_policy_is_rejected(tmp_path):

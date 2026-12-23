@@ -41,6 +41,8 @@ class ModelResponse:
     # trainer can prove its own rendering of the request is token-identical
     # without storing every prompt (models.token_digest).
     prompt_token_digest: str | None = None
+    # Input tokens the provider served from its prompt cache, when it reports them. Included in input_tokens.
+    cached_input_tokens: int | None = None
 
 
 @dataclass
@@ -98,6 +100,8 @@ class RunConfig:
     api_max_tokens_field: str = "max_tokens"
     api_enable_thinking: bool | None = None
     api_logprobs: bool = False
+    # Resend a request the provider refused with HTTP 429 or 5xx: no completion, so nothing was billed.
+    api_max_retries: int = 0
     model_revision: str = ""
     device: str = "cuda"
     model_dtype: str = "bfloat16"
@@ -143,14 +147,16 @@ class RunConfig:
             raise ValueError("read_memory_tokens must be a non-negative integer")
         if self.command_memory_mb is not None and (type(self.command_memory_mb) is not int or self.command_memory_mb <= 0):
             raise ValueError("command_memory_mb must be a positive integer when specified")
-        if self.environment not in {"local", "docker"}:
-            raise ValueError("environment must be local or docker")
+        if self.environment not in {"local", "bubblewrap", "docker"}:
+            raise ValueError("environment must be local, bubblewrap or docker")
         if self.api_max_tokens_field not in {"max_tokens", "max_completion_tokens"}:
             raise ValueError("unsupported API output limit field")
         if self.api_enable_thinking is not None and type(self.api_enable_thinking) is not bool:
             raise ValueError("api_enable_thinking must be a boolean when specified")
         if type(self.api_logprobs) is not bool:
             raise ValueError("api_logprobs must be a boolean")
+        if type(self.api_max_retries) is not int or not 0 <= self.api_max_retries <= 20:
+            raise ValueError("api_max_retries must be an integer between 0 and 20")
         for name in ("input_price_per_million", "output_price_per_million", "max_cost_usd"):
             value = getattr(self, name)
             if value is not None and (not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):

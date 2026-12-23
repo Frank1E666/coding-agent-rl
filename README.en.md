@@ -1,136 +1,82 @@
-# Coding Agent RL · Verifiable post-training for a code-repair agent
+# Coding Agent RL
 
-A coding agent that repairs Python repositories, and a verifiable loop for post-training it.
+A coding agent that repairs bugs in Python repositories, and the full loop that trains it: task environment, grader, SFT, GRPO and evaluation. Everything ran on one A100 40GB.
 
-- The agent searches a repository, edits files, runs tests and submits a patch.
-- An isolated grader applies the patch to a clean workspace.
-- Evaluation, rejection-sampling fine-tuning (RFT), GRPO and candidate selection share the same execution harness.
+![A real attempt by the trained 1.5B model on funcy](docs/figures/demo.gif)
 
-Every experiment ran on one A100 40GB, and every conclusion was tested against criteria frozen before the run. Each module was compared with the source of mini-SWE-agent, SWE-agent, OpenHands, Agentless, R2E-Gym and DeepSWE, and SkyRL; the choices and reasons are in [the comparison](docs/OPEN_SOURCE_COMPARISON.md) (in Chinese).
+This is a recorded attempt by the trained 1.5B model on a repository it never saw: search, read, edit, run the tests, submit. An independent grader decides.
 
-[**Download the offline report and replay kit (308 KiB)**](https://github.com/Frank1E666/coding-agent-rl/raw/refs/heads/main/docs/CodingAgent-replay.zip) · [Agent loop](src/coding_agent_rl/runner.py) · [Raw results](docs/data/) · [中文](README.md)
-
-Unzip and open `docs/coding-agent.html` in a browser. The interactive report is in Chinese. It includes eight inference budgets, patch audits and a 46-step training trace. Run `python -B scripts/build_evidence.py --check` with Python 3.11+ from the extracted directory to reproduce the report offline.
-
-## What changed?
-
-- **Repair quality.** On 96 SWE-smith tasks from four held-out repositories, RFT raised the 1.5B student's pass@1 from **0.26% to 6.25%**. Two GRPO runs each gained **5.47 percentage points** over their respective baselines. [All comparisons](#results)
-- **Training time.** Overlapping rollouts and training on one A100 40GB reduced the GRPO stage from **11,157 to 9,755 seconds (−12.57%)** for the same workload. The result met the prespecified non-inferiority margin. [Round 8](docs/EXPERIMENT_GRPO_ROUND8.md)
-- **Grading quality.** Comparing passing patches with the original implementation identified behavioral deviations in **33 of 110** passing patches in round 8. For instance, a TinyDB patch silently accepted writes that should raise `TypeError`. [Attempt](docs/data/selection/round8_eval.jsonl#L33) · [Hidden check](tasks/hidden_checks/msiemens__tinydb.10644a0e.func_basic__xewv2osl.py) · [Regrade](docs/data/round8/hidden_regrade.json#L147)
-- **Candidate selection.** With 8 samples per task, submitting one the agent itself finished raises expected success from **14.58% to 21.15%**; OpenHands' `AgentFinishedCritic` uses the same signal. Agentless-style majority voting over normalized patches does worse on the 1.5B student, **17.36%** (−3.78 points against the finish rule, [−7.49, −0.70]), because the eight patches are mostly all different. [Round 13](docs/EXPERIMENT_SELECTION_ROUND13.md)
-
-## Do we need to generate all eight patches?
-
-We replayed **4,608 historical attempts** from six pools on the same 96 tasks. A batch policy selects uniformly among finished candidates, falling back to all candidates when none finished. A sequential policy stops at the first `finish` and otherwise picks the first attempt after reaching the cap. Neither uses grades to select.
-
-Under a uniform random ordering of the same finite pool, both rules give each patch the same selection probability across policies. At a cap of eight in round 10, the expected selected pass rate was **21.15%** for both policies. Early stopping reduced expected attempts from **768 to 402.15** and expected input tokens by **41.10%**. In round 7 only 18 tasks had a finished candidate and the estimated input reduction was **5.38%**. Online latency and cost remain unmeasured.
-
-[Original selection study](docs/ANALYSIS_FINISH_SELECTOR.md) · [Retrospective budget analysis](docs/FINISH_BUDGET.md) · [Implementation](scripts/finish_budget.py) · [All six pools](docs/data/finish_budget.json)
+[Technical report](docs/TECH_REPORT.md) (Chinese)　·　[All results](docs/RESULTS.en.md)　·　[Comparison with open-source agents](docs/OPEN_SOURCE_COMPARISON.md) (Chinese)　·　[中文](README.md)
 
 ## Results
 
-Each row is a comparison whose decision rule was frozen before the run: 96 held-out tasks from 4 repositories never used in training, paired bootstrap over tasks (10,000 resamples), 95% confidence intervals in percentage points. Generated from the raw outputs in `docs/data/` by `scripts/results_table.py`; a test fails if this table, the Chinese one or the figure drifts from the data.
+![Held-out pass@1: base 0.26%, SFT 6.90%, GRPO 14.32%, 7B teacher 7.29%](docs/figures/pass_rates.en.svg)
 
-<!-- results:start -->
-| Experiment | Held-out pass@1 | Delta [95% CI] | Verdict | Record |
-|---|---|---|---|---|
-| RFT: the 7B teacher's (7.29%) passing trajectories distilled into a 1.5B student | 0.26% → 6.25% | +5.99 [+2.86, +9.64] | improved | [Round 1](docs/EXPERIMENT_SWESMITH_RFT_ROUND1.md) |
-| GRPO, 12 steps | 6.25% → 9.64% | +3.39 [+0.26, +7.03] | improved (marginal) | [Round 2](docs/EXPERIMENT_GRPO_ROUND2.md) |
-| Independent re-evaluation of the same two policies | 7.03% → 9.90% | +2.86 [0.00, +5.73] | not replicated | [Replication](docs/EXPERIMENT_REPLICATION.md) |
-| GRPO, 25 steps, hardened harness | 6.51% → **11.98%** | **+5.47 [+2.08, +9.11]** | improved | [Round 3](docs/EXPERIMENT_GRPO_ROUND3.md) |
-| Fixed vs relabelled history (non-inferiority, margin −2) | 6.90% → 5.86% | −1.04 [−2.99, +0.91] | non-inferiority not shown; not adopted | [Round 4](docs/EXPERIMENT_LABELS_AB.md) |
-| GRPO, 29 steps, prefix packing, independent rerun with another seed | 6.90% → **12.37%** | **+5.47 [+2.21, +9.11]** | improved; replicated | [Round 5](docs/EXPERIMENT_GRPO_ROUND5.md) |
-| SFT student retrained on fixed labels vs the original (non-inferiority, margin −2) | 6.90% → 6.51% | −0.39 [−2.08, +1.30] | non-inferiority not shown (by 0.08); not adopted | [Round 6](docs/EXPERIMENT_LABELS_SFT.md) |
-| Round 5's adapter trained 46 more GRPO steps vs round 5 | 12.37% → 10.81% | −1.56 [−4.69, +1.56] | no further gain detected; late collapse | [Round 7](docs/EXPERIMENT_GRPO_ROUND7.md) |
-| Pipelined GRPO (rollouts overlap training) vs round 5's synchronous run (non-inferiority, margin −2) | 12.37% → **14.32%** | +1.95 [−0.91, +5.21] | non-inferior, now the default; GRPO time −12.6% | [Round 8](docs/EXPERIMENT_GRPO_ROUND8.md) |
-| The round 7 adapter the health guard keeps (v26) vs round 5 | 12.37% → 10.81% | −1.56 [−4.43, +0.91] | no gain detected: more training on the same tasks stopped helping | [Round 9](docs/EXPERIMENT_GRPO_ROUND9.md) |
-| Round 8's policy trained on 14 fresh tasks vs round 8 | 14.32% → 14.58% | +0.26 [−2.08, +2.34] | no gain detected: the new tasks were learned, held-out did not move | [Round 10](docs/EXPERIMENT_GRPO_ROUND10.md) |
-<!-- results:end -->
+- **SFT.** 619 samples filtered from a 7B teacher's passing trajectories, used to fine-tune Qwen2.5-Coder-1.5B. Edit actions succeed 49.5% of the time instead of 10.4%, and pass@1 goes from 0.26% to 6.25% (6.90% when re-evaluated with 8 samples per task).
+- **GRPO.** Three runs from the same SFT student, with test results as the reward. The two whose comparison with SFT was the preregistered primary metric each gain 5.47 points (6.51% → 11.98% and 6.90% → 12.37%). The third overlaps sampling with training and reaches 14.32% in 29 steps, about twice the 7B teacher. It is 7.4 points above SFT with a 95% confidence interval of [+3.4, +12.0], a secondary metric of that round.
+- **Single-GPU efficiency.** Training the turns that share a prefix as one sequence cuts the time per training turn by 36%. Overlapping sampling with training shortens the GRPO stage by another 12.6%.
 
-![Frozen comparisons: differences with 95% confidence intervals](docs/figures/frozen_comparisons.svg)
+Every decision rule was fixed before its run, and the experiments that did not work are published too: training longer on the same tasks, on fresh tasks, or with a 3B student brought no detectable gain.
 
-Eight training runs (RFT, six GRPO runs, one SFT retrain), two evaluation-only experiments and one label A/B took 38.2 GPU hours (about ¥125). Rounds 11 (round 8 with another seed) and 12 (a 3B student) are frozen but did not run: the GPU instance was stopped by the platform when the account balance ran out.
+## Three findings worth a closer look
 
-## Compared with open-source coding agents
+**1. A verifier with an AUC of 1 was reading the answer.** A 1.5B verifier trained to pick one of eight candidate patches scored an AUC of 1.000 on six evaluation pools. An untrained rule, "did the last test run pass", picked equally well on every task. The cause was that the grader's tests had been in the agent's workspace all along. Cutting the 7,486 held-out attempts at their first contact with the tests and counting only repairs that were already complete, GRPO still beats SFT, 4.95% → 10.03%. The environment was then rebuilt: the tests that expose a bug, and every copy of them, are only restored for grading. All 278 tasks were checked one by one, and no test or example left in a workspace fails only because of the bug. [Analysis](docs/TEST_VISIBILITY.md) (Chinese)
 
-| Module | This project | Open-source practice |
-|---|---|---|
-| Agent loop | About 12 JSON tools, each command in a fresh process, context budget counted with the real tokenizer | mini-SWE-agent uses bash only; R2E-Gym and DeepSWE use 4 tools; OpenHands a terminal and an editor |
-| Environment | No Docker: one venv per repository, commands run as `nobody` with resource limits | SWE-smith uses an image per repository; SWE-MiniSandbox uses chroot at about 5% of Docker's storage |
-| Reward | Credit only when all F2P and P2P tests pass, timeouts fail; weak fixes measured against the pre-bug source and hidden checks | DeepSWE uses the same binary reward; OpenAI's audit found flawed tests in 59.4% of hard SWE-bench Verified problems |
-| Selection | Finish rule, patch voting, a learned verifier (round 13) | OpenHands critics, Agentless voting, execution-free verifiers such as SWE-RM |
-| RL | GRPO with clip-higher, TIS, token-level loss, a one-step pipeline, prefix packing and a collapse guard; leave-one-out advantages and compact filtering as options | DeepSWE's GRPO++, SkyRL's pluggable estimators and losses |
+**2. Passing the tests is not the same as fixing the bug.** 841 passing patches were compared with the source before the bug was injected, and 209 had not restored its behaviour. One made `clear()` on a read-only dict return silently instead of raising `TypeError`. Leaving out both these patches and every repair finished after touching the tests, the round 8 policy in the figure still beats SFT, 4.17% → 7.68%, with a 95% interval of [+0.5, +6.8] points. Under this strictest, post hoc count the intervals of the other two runs include zero. Executable [hidden checks](tasks/hidden_checks/) now cover these cases. Mutants of the original code predict which tasks have weak tests, but only modestly (AUC 0.70). [Audit](docs/ANALYSIS_REWARD_STRENGTH.md) (Chinese)
+
+**3. A policy can collapse while the reward curve stays flat.** In a longer run the pass rate on the training tasks was 46.9% at both ends, while the share of invalid actions rose from about 1% to over 74%, roughly 9 steps before entropy moved. Training now watches that share, stops after two consecutive batches above 4%, and keeps the last healthy policy. [Round 7](docs/EXPERIMENT_GRPO_ROUND7.md) (Chinese)
+
+## Try it on your own repository
+
+Any OpenAI-compatible endpoint works. The command runs on a copy and only writes a patch.
+
+```bash
+python -m pip install -e .
+export LLM_API_KEY=...
+python -m coding_agent_rl fix --repo path/to/repo --issue "total() drops the first price" \
+  --test "python -m pytest -q" --base-url https://.../v1 --model <model> --environment bubblewrap
+git -C path/to/repo apply "$PWD/fix.patch"
+```
+
+The commands the model writes, and the grader, run in a bubblewrap sandbox: no network, no home directory, and only the copy of the repository is writable. It needs Linux and the `bubblewrap` package. Elsewhere leave the flag out to use Docker, and pass an image with your dependencies as `--docker-image`.
+
+Without a model, `python -m coding_agent_rl demo --output runs/demo` runs scripted repairs on three bundled repositories and writes an HTML report.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-    T[SWE-smith instances<br/>three admission checks] --> H[run_task harness<br/>tools · context policy · budget ledger]
-    V[vLLM<br/>runtime LoRA] <-->|requests / token IDs · logprobs · prompt digests| H
-    H -->|editable files only| G[isolated grader<br/>python -I · unique verdict line · timeout = fail]
-    H --> A[(calls · trajectory · result)]
+    T[SWE-smith instances<br/>admission and sealing checks] --> H[agent loop<br/>tools · context policy · budget ledger]
+    V[vLLM<br/>hot-loaded LoRA] <-->|requests / token IDs · logprobs · prompt digests| H
+    H -->|source changes only| G[isolated grader<br/>clean copy · one verdict line · timeout = fail]
+    H --> A[(requests · trajectory · result)]
     G --> A
-    A --> S[RFT: passing trajectories only<br/>logits only at trained tokens]
-    A --> R[GRPO: group advantages · TIS · clip-higher<br/>prompt digests checked before training]
+    A --> S[SFT: passing trajectories only]
+    A --> R[GRPO: group advantages · TIS · clip-higher]
     S --> M[LoRA]
     R --> M
-    M -->|hot-loaded, ~0.7 s| V
+    M -->|about 0.7 s| V
 ```
 
-- **Environment without Docker.** One venv per repository; every run asserts the package under test is imported from the working tree; three admission checks (clean tests pass twice, the injected bug fails at least one test, results are stable). 288/288 tasks admitted, 0 of 37,237 pass-to-pass tests dropped.
-- **Reward you can trust.** The grader starts with `python -I -B`, needs a unique verdict line, and counts a timeout as a failure: a policy must never be able to avoid a negative reward by hanging (an "ungraded" timeout is removed from its GRPO group and gets no gradient, which makes hanging better than failing). Passing patches are compared with the pre-bug source (`scripts/review_patches.py --original`) to measure what the tests do not cover.
-- **Token-exact data path.** vLLM returns sampled token IDs and log-probabilities; the harness records them with a blake2b digest of the prompt tokens. The trainer re-renders each prompt and trains only turns whose digest matches: 27,727 training turns over six runs, all matched; trainer and sampler log-probabilities differ by about 0.002 nat.
-- **Single-GPU colocated GRPO.** vLLM holds 45% of the memory and hot-loads a new LoRA each step; the trainer uses the rest. Token-level loss, clip-higher, truncated importance sampling against the sampler's log-probabilities, minibatch PPO, prefix packing (consecutive turns of an attempt trained as one sequence, gradients identical), and an optional pipeline that samples the next step while the current one trains.
-- **Health monitoring.** Every step records the invalid-action share and output length; `--halt-invalid-share` stops a run after consecutive unhealthy batches and `final.json` names the last healthy policy.
-- **Operations.** Experiment rounds are chained only after a clean finish, an idle GPU and a verified code-tree hash; finished rollouts are archived and packed with per-file SHA-256 checks; all drivers refuse to run on a busy GPU.
+| Part | What it does |
+|---|---|
+| Agent | 12 tools over many turns. Context is counted with the model's own tokenizer, with six policies including a sliding window, observation masking and rolling summaries. A repeated failing action is pointed out, then stopped |
+| Environment | No Docker: one virtual environment per repository, commands run as `nobody` with time and memory limits. For each of the 278 tasks, the visible tests pass on the unrepaired code, the grader rejects it, and the grader accepts the original source |
+| Grading | Applies only source changes to a clean copy, then runs the failing and the regression tests. Five distortions were found and fixed, among them standard-library shadowing, forged verdict lines and uncounted timeouts |
+| Training | GRPO on one GPU next to vLLM. Prompts are compared token for token between sampler and trainer: 27,727 training turns over six runs, all identical |
+| Evaluation | Paired bootstrap over tasks, non-inferiority tests, independent reruns, and every passing patch reviewed |
 
-## Quick start
+## Scope
 
-CPU only:
+- The evaluation is 96 synthetic bugs in 4 repositories. It is not a SWE-bench score and cannot be compared with one.
+- The pass rates above were measured with the grader's tests visible; the dark part of each bar is a lower bound that does not depend on them. The re-evaluation in the new environment has a [frozen protocol](docs/EXPERIMENT_SEALED_ROUND14.md) and has not run yet.
+- One or two seeds per training setup.
+- The GPU containers used for training forbid namespaces. There commands run as `nobody` behind file permissions, which is not a security sandbox.
+
+## Code
+
+The agent loop is in [`runner.py`](src/coding_agent_rl/runner.py), tools and grading in [`environment.py`](src/coding_agent_rl/environment.py), sealing in [`sealing.py`](src/coding_agent_rl/sealing.py), and GRPO in [`learning/grpo_core.py`](src/coding_agent_rl/learning/grpo_core.py) and [`scripts/grpo_harness.py`](scripts/grpo_harness.py). Protocols, results and raw data are in [`docs/`](docs/), mostly in Chinese. The core library uses only the Python standard library.
 
 ```bash
-python -m pip install -e ".[dev]"
-python -m pytest -q
-python -m coding_agent_rl demo --output runs/demo   # scripted repairs on three bundled fixtures, 9 runs, HTML report
+python -m pip install -e ".[dev]" && python -m pytest -q
 ```
-
-Building the local SWE-smith tasks (CPU, needs access to Hugging Face and GitHub):
-
-```bash
-python -m pip install -e ".[swesmith]"
-python scripts/select_swesmith_instances.py <SWE-smith shard dir> instances.jsonl selection.json
-python scripts/build_swesmith_local.py --instances instances.jsonl --repos <mirror clones> \
-  --venvs <venv dir> --output swesmith --plugin src/coding_agent_rl/pytest_outcomes.py \
-  --extras configs/swesmith-extras.json
-```
-
-Rollouts, RFT and GRPO on a GPU host:
-
-```bash
-scripts/autodl/serve_vllm.sh <model dir> teacher           # listens on 127.0.0.1:18017 only
-scripts/autodl/run_pool.sh --config configs/swesmith-vllm-tokens.toml --tasks swesmith/train.jsonl \
-  --samples 4 --output /opt/coding-agent/work/teacher        # agent commands run as nobody
-python scripts/sft_data_from_runs.py --attempts <attempts.jsonl> --output sft.jsonl
-python scripts/train_sft_lora.py --model <student> --data sft.jsonl --output out/sft --merge
-python scripts/compare_pools.py --baseline <before> --candidate <after> --split eval
-python scripts/grpo_harness.py --base-model <model> --tasks swesmith/train.jsonl \
-  --config configs/swesmith-vllm-tokens.toml --output out/grpo --rollouts /opt/coding-agent/work/grpo \
-  --pack-turns --pipeline --halt-invalid-share 0.04
-```
-
-`docs/REPRODUCE.md` has every round's exact commands, and `scripts/autodl/` holds the frozen driver of each round.
-
-## Method
-
-Every experiment has a protocol committed before it runs (question, setup, primary metric, decision rule, secondary metrics, budget, known limitations); results are appended below it and never edit the criteria. Corrections are appended with their evidence (for example, an early claim that RL increased weak fixes was withdrawn after a pooled test gave p = 0.26). Superiority comparisons need the interval's lower bound above 0; non-inferiority comparisons (system changes) need it above −2 points.
-
-## Repository
-
-- `src/coding_agent_rl/`: the harness, grader, tasks, token accounting and the GRPO core (standard library only; torch and tokenizers are optional).
-- `scripts/`: training (`grpo_harness.py`, `train_sft_lora.py`), evaluation pools, comparisons (`compare_pools.py`), analysis tools, and the GPU-host drivers in `scripts/autodl/`.
-- `docs/`: experiment records (`EXPERIMENT_*.md`), the technical report (`TECH_REPORT.md`), reproduction and development guides, and raw outputs in `docs/data/`. The documents are written in Chinese.
-- Engineering: 1,000+ tests (Linux and Windows, Python 3.11 and 3.13), ruff and mypy, a full-suite job with the GPU host's training stack on CPU (line plus branch coverage 90%, floor 89%), and lock files for the GPU host.
-
-## Limitations
-
-Four held-out repositories; synthetic bugs whose passing fixes are mostly one-line reversions; tests that cover only the main symptoms of each bug; one seed per configuration.
