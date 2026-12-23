@@ -17,7 +17,7 @@ from .schema import Event, RunConfig, Task
 # A repair needs more room than the evaluation smoke defaults. Flags and --config still win. The default
 # tokenizer counts UTF-8 bytes, three to four per token, so this context is about 25,000 to 30,000 tokens.
 DEFAULTS = {"strategy": "recent", "repeat_policy": "stop", "context_tokens": 100_000, "total_tokens": 2_000_000,
-            "max_output_tokens": 4096, "max_steps": 40, "timeout_seconds": 300}
+            "max_output_tokens": 4096, "max_steps": 40, "timeout_seconds": 300, "api_max_retries": 5}
 SKIP = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".tox"}
 
 

@@ -4,7 +4,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 import pytest
 
-from coding_agent_rl.models import ModelError, OpenAICompatibleModel, parse_action
+from coding_agent_rl.models import ModelError, OpenAICompatibleModel, parse_action, retry_delay
 from coding_agent_rl.schema import RunConfig
 
 
@@ -13,8 +13,11 @@ def server():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             self.server.requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            self.send_response(self.server.status)
+            refused = self.server.refusals.pop(0) if self.server.refusals else None
+            self.send_response(refused or self.server.status)
             self.send_header("Content-Type", "application/json")
+            if refused:
+                self.send_header("Retry-After", "7")
             self.end_headers()
             body = self.server.body
             self.wfile.write(body if isinstance(body, bytes) else json.dumps(body).encode())
@@ -24,6 +27,7 @@ def server():
 
     httpd = HTTPServer(("127.0.0.1", 0), Handler)
     httpd.requests = []
+    httpd.refusals = []
     httpd.status = 200
     httpd.body = {"model": "version-pinned", "choices": [{"message": {"content": '{"tool":"finish"}'}}], "usage": {"prompt_tokens": 30, "completion_tokens": 6}}
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
@@ -96,6 +100,52 @@ def test_http_error_no_secret_echo_or_automatic_retry(server):
         model(server).complete([], 17)
     assert "secret-key" not in str(error.value)
     assert len(server.requests) == 1
+
+
+def patient(server, monkeypatch, retries):
+    waits = []
+    monkeypatch.setattr("coding_agent_rl.models.time.sleep", waits.append)
+    config = RunConfig(model="requested-version", base_url=f"http://127.0.0.1:{server.server_port}/v1", api_max_retries=retries)
+    return OpenAICompatibleModel(config), waits
+
+
+def test_refused_requests_are_resent_after_the_stated_wait(server, monkeypatch):
+    server.refusals = [429, 503]
+    client, waits = patient(server, monkeypatch, 3)
+    assert client.complete([], 17).output_tokens == 6
+    assert len(server.requests) == 3 and waits == [7.0, 7.0]
+
+
+def test_retries_are_bounded_and_reported(server, monkeypatch):
+    server.refusals = [429, 429, 429]
+    client, waits = patient(server, monkeypatch, 2)
+    with pytest.raises(ModelError, match="HTTP 429; sent 3 times"):
+        client.complete([], 17)
+    assert len(server.requests) == 3 and len(waits) == 2
+
+
+@pytest.mark.parametrize("failure", ["client error", "lost response"])
+def test_a_request_that_may_have_been_billed_is_never_resent(server, monkeypatch, failure):
+    if failure == "client error":
+        server.status = 400
+    else:
+        server.body = b"{"
+    client, waits = patient(server, monkeypatch, 5)
+    with pytest.raises(ModelError):
+        client.complete([], 17)
+    assert len(server.requests) == 1 and not waits
+
+
+def test_waits_grow_without_a_header_and_stay_under_a_minute():
+    growing = [retry_delay(attempt, None) for attempt in range(12)]
+    assert 1.5 <= growing[0] <= 2.5 and max(growing) == 60.0
+    assert retry_delay(0, "3600") == 60.0 and retry_delay(0, "Wed, 21 Oct 2026 07:28:00 GMT") <= 2.5
+
+
+@pytest.mark.parametrize("details,expected", [({"cached_tokens": 12}, 12), ({"cached_tokens": None}, None), (None, None), ("12", None)])
+def test_cached_input_is_recorded_only_when_reported(server, details, expected):
+    server.body["usage"]["prompt_tokens_details"] = details
+    assert model(server).complete([], 17).cached_input_tokens == expected
 
 
 def test_credential_url_rejected():
