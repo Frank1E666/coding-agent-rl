@@ -24,7 +24,7 @@ WHOLE_FILE = "<whole file>"
 # Written by builds, merges and test runs. The first copies the README, the backups copy old tests.
 LEFTOVER_FOLDERS = (".egg-info", ".dist-info")
 LEFTOVER_FILES = (".orig", ".rej", ".bak", "~", ".pyc")
-FRAMEWORK_NAMES = ("test", "setup", "teardown")   # called by the test runner, whether or not anything names them
+IMPLICIT_NAMES = ("test", "setup", "teardown", "__")   # called by the test runner or by Python itself, without being named
 
 
 @dataclass
@@ -151,7 +151,7 @@ def strip_tests(source: str, targets: set[tuple[str, ...]], keep: set[str] | Non
         growing = False
         dead = set().union(*(_names(node, set()) for node, _ in doomed)) - _names(tree, gone, strings=True) - (keep or set())
         for label, names, statement, body in _definitions(tree.body, gone):
-            if not names <= dead or any(name.lower().startswith(FRAMEWORK_NAMES) for name in names):
+            if not names <= dead or any(name.lower().startswith(IMPLICIT_NAMES) for name in names):
                 continue
             doomed.append((statement, body))
             gone.add(id(statement))

@@ -149,6 +149,21 @@ def test_helpers_only_the_removed_test_used_go_too():
     assert sealed.removed == ["TestA::test_gone", "Counter", "check", "answer", "TestA::limits", "TestA::_raises"]
 
 
+def test_special_methods_of_other_classes_stay():
+    """`super().__init__()` in a removed test's helper once took every other class's __init__ with it (tenacity)."""
+    sealed = strip("""\
+        class Kept:
+            def __init__(self, n): self.n = n
+
+        class Gone(list):
+            def __init__(self): super().__init__(["secret"])
+
+        def test_gone(): assert Gone()
+        def test_kept(): assert Kept(1).n
+        """, "test_gone")
+    assert "self.n = n" in sealed.text and "secret" not in sealed.text
+
+
 def test_helpers_other_files_import_stay():
     assert "def check" in strip(HELPERS, "TestA::test_gone", keep={"check"}).text
     assert "expected message" in strip(HELPERS, "TestA::test_gone", keep=None).text   # star-imported somewhere
