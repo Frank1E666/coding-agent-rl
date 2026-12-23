@@ -488,7 +488,9 @@ class LocalEnvironment:
         self._git_init()
 
     def _git_init(self) -> None:
-        for command in (["git", "init", "-q"], ["git", "add", "--", "."],
+        # Keep file bytes as they are. Git for Windows converts line endings unless the repository says otherwise.
+        for command in (["git", "init", "-q"], ["git", "config", "core.autocrlf", "false"], ["git", "config", "core.safecrlf", "false"],
+                        ["git", "add", "--", "."],
                         ["git", "-c", "user.name=Budget Agent", "-c", "user.email=local@invalid", "commit", "-qm", "Fixture baseline"]):
             result = _process(command, self.workspace, 30)
             if not result["ok"]:

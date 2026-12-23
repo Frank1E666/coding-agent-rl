@@ -51,8 +51,7 @@ def workspace_patch(workspace: Path) -> tuple[bytes, list[str]]:
     `git apply` reads. The file tools only write text, so a new binary file comes from a test run.
     """
     def git(*arguments: str) -> bytes:
-        return subprocess.run(["git", "-c", "core.autocrlf=false", "-c", "core.safecrlf=false", *arguments],
-                              cwd=workspace, check=True, capture_output=True).stdout
+        return subprocess.run(["git", *arguments], cwd=workspace, check=True, capture_output=True).stdout
 
     base = git("rev-list", "--max-parents=0", "HEAD").decode().split()[0]
     git("add", "-A")
