@@ -566,10 +566,10 @@ class LocalEnvironment:
                 original = io.StringIO((before or b"").decode("utf-8"), newline="\n").readlines()
                 modified = io.StringIO((after or b"").decode("utf-8"), newline="\n").readlines()
             except UnicodeDecodeError as exc:
-                if self._editable(name):  # graded source must never be exported lossily
+                if before is not None and self._editable(name):  # graded source must never be exported lossily
                     raise EnvironmentError(f"Cannot export non-UTF-8 fixture file as a text patch: {name}") from exc
-                # Not graded (e.g. a coverage database a test run wrote): record it as git does
-                # instead of failing the export and with it the whole attempt's grade.
+                # Not graded, or new (e.g. a coverage database a test run wrote): record it as git
+                # does instead of failing the export and with it the whole attempt's grade.
                 chunks.append(f"Binary files {'a/' + name if before is not None else '/dev/null'} and "
                               f"{'b/' + name if after is not None else '/dev/null'} differ\n")
                 continue
@@ -656,7 +656,10 @@ class DockerEnvironment:
             self.provenance.update(task_base_commit=expected, image_checkout=self.base_commit)
 
     def _exec(self, command: list[str]) -> dict[str, Any]:
-        result = _process(["docker", "exec", "-w", self.workdir, self.container, *command], self.run_dir, self.config.timeout_seconds)
+        # The image brings its own interpreter, so a task's PATH does not apply here; its other settings do.
+        settings = [part for key, value in (self.task.metadata.get("exec_env") or {}).items() if key != "PATH"
+                    for part in ("-e", f"{key}={str(value).replace('{workspace}', self.workdir)}")]
+        result = _process(["docker", "exec", *settings, "-w", self.workdir, self.container, *command], self.run_dir, self.config.timeout_seconds)
         if result.get("timed_out"):
             # Killing docker exec alone does not terminate container processes.
             _process(["docker", "kill", self.container], self.run_dir, 15)
