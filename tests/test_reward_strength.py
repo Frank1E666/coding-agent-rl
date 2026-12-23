@@ -1,9 +1,15 @@
 """Partial repairs and mutants are valid, distinct programs taken from the right place."""
 import ast
+import json
+from pathlib import Path
+import sys
 
 import pytest
 
 from coding_agent_rl.reward_strength import mutants, partial_repairs, touched_scopes
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 
 ORIGINAL = '''\
 """Module."""
@@ -99,3 +105,16 @@ def test_the_limit_is_a_seeded_sample():
     buggy = original.replace("return x", "return 0")
     assert labels(mutants(original, buggy, limit=10)) == labels(mutants(original, buggy, limit=10))
     assert len(mutants(original, buggy, limit=10)) == 10 < len(mutants(original, buggy, limit=1000))
+
+
+def test_the_published_score_follows_from_the_published_audit():
+    import audit_reward_strength as audit
+    data = ROOT / "docs/data/reward_strength"
+    audits = {row["id"]: row for row in map(json.loads, (data / "held_out.jsonl").read_text().splitlines())}
+    report = audit.score(audits, json.loads((data / "weak_fixes.json").read_text()))
+    text = (ROOT / "docs/ANALYSIS_REWARD_STRENGTH.md").read_text(encoding="utf-8")
+    assert (report["tasks"], report["weak_tasks"]) == (30, 17)
+    assert f"**{report['auc']:.2f}**" in text and f"[{report['ci95'][0]:.2f}, {report['ci95'][1]:.2f}]" in text
+    assert report["partial_repair"] == {"flagged": 3, "strong_tasks": 12, "both": 3}
+    assert {k: report["filter"][k] for k in ("dropped_tasks", "weak_repairs_avoided", "good_repairs_lost")} == {
+        "dropped_tasks": 13, "weak_repairs_avoided": 95, "good_repairs_lost": 115}

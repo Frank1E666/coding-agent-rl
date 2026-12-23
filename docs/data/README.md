@@ -19,6 +19,7 @@
 | `selection/` | 离线分析：六个评测池的原始台账（`attempts.jsonl`，原样复制）和按主动结束挑选的结果 | [ANALYSIS_FINISH_SELECTOR.md](../ANALYSIS_FINISH_SELECTOR.md) |
 | `selection13/` | 第十三轮：带补丁指纹的六个评测池台账，A 的补丁投票结果（`part_a.jsonl`），B 的验证器结果、AUC 与校准、遮蔽输入后的打分（`part_b*.json*`） | [EXPERIMENT_SELECTION_ROUND13.md](../EXPERIMENT_SELECTION_ROUND13.md) |
 | `test_visibility/` | 每个评测池里每题的尝试数、通过数，以及接触测试之前就已修好的次数（`pools.json`） | [TEST_VISIBILITY.md](../TEST_VISIBILITY.md) |
+| `reward_strength/` | 30 道留出题的部分修复和变异体结果（`held_out.jsonl`），以及第一到第十轮每题的通过数和弱修复数（`weak_fixes.json`） | [ANALYSIS_REWARD_STRENGTH.md](../ANALYSIS_REWARD_STRENGTH.md) |
 | `bench_rollout_2026-11-06.json` | rollout 吞吐随并发数的变化 | [BENCH_ROLLOUT_2026-11-06.md](../BENCH_ROLLOUT_2026-11-06.md) |
 | `packing_round3_steps0-3.json` | 第三轮前 4 步上前缀打包的 token 节省和断点分类 | [PREFIX_PACKING.md](../PREFIX_PACKING.md) |
 | `commit_map_20261111.json` | 2026-11-11 历史改写前后的 commit ID 对照，代码树不变 | |
