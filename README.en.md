@@ -13,7 +13,7 @@ This is a recorded attempt by the trained 1.5B model on a repository it never sa
 ![Held-out pass@1: base 0.26%, SFT 6.90%, GRPO 14.32%, 7B teacher 7.29%](docs/figures/pass_rates.en.svg)
 
 - **SFT.** 619 samples filtered from a 7B teacher's passing trajectories, used to fine-tune Qwen2.5-Coder-1.5B. Edit actions succeed 49.5% of the time instead of 10.4%, and pass@1 goes from 0.26% to 6.25% (6.90% when re-evaluated with 8 samples per task).
-- **GRPO.** With test results as the reward, 29 steps raise pass@1 from 6.90% to 14.32%, a difference with a 95% confidence interval of [+3.4, +12.0] points and about twice the 7B teacher. A separate run reaches 12.37%.
+- **GRPO.** With test results as the reward, 29 steps raise pass@1 from 6.90% to 14.32%, a difference with a 95% confidence interval of [+3.4, +12.0] points and about twice the 7B teacher. A separate run without the overlap described below reaches 12.37%.
 - **Single-GPU efficiency.** Training the turns that share a prefix as one sequence cuts the time per training turn by 36%. Overlapping sampling with training shortens the GRPO stage by another 12.6%.
 
 Every decision rule was fixed before its run, and the experiments that did not work are published too: training longer on the same tasks, on fresh tasks, or with a 3B student brought no detectable gain.
