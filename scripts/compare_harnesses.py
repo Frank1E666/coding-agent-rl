@@ -7,7 +7,10 @@ through its public_test tool. When an agent stops, the same private verifier gra
 source changes that mini-SWE-agent made but never submitted still count for it.
 
   compare_harnesses.py run --tasks eval.jsonl --upstream-repo <mini-swe-agent checkout> ...
-  compare_harnesses.py report --input <output directory> [...] [--exclude-repo NAME]
+  compare_harnesses.py report --input <output directory> [...] [--exclude-repo NAME] [--pair A B]
+
+A third agent, ours-thinking, is our harness with the two options for thinking models switched on. Comparing
+it with `ours` measures those options alone.
 
 Every request is priced from the provider's usage record and appended to <output>/ledger.jsonl. Once
 the recorded total reaches --limit-yuan nothing more is sent; interrupted attempts leave no row and
@@ -48,7 +51,8 @@ from coding_agent_rl.tasks import load_tasks
 UPSTREAM_VERSION = "3.1.0"
 UPSTREAM_SHA = "eea7bc9f9c5eed05a176203c4eb8734c95d26e1e"
 UPSTREAM_CONFIG = "src/minisweagent/config/benchmarks/swebench.yaml"
-OURS, MINI = "ours", "mini-swe-agent"
+OURS, THINKING, MINI = "ours", "ours-thinking", "mini-swe-agent"
+VARIANTS: dict[str, dict[str, Any]] = {OURS: {}, THINKING: {"history_reasoning": "keep", "reply_format": "tolerant"}, MINI: {}}
 WORKDIR = "/testbed"   # named in mini-SWE-agent's prompt
 VISIBLE_TESTS = "\n\nThe project's tests that are available here run with:\n```bash\n{command}\n```"
 USAGE_FIELDS = ("input", "cached", "output")
@@ -268,6 +272,7 @@ def run(args: argparse.Namespace) -> int:
     os.environ["OPENAI_API_KEY"] = os.environ[args.api_key_env]   # where LiteLLM looks; never part of a saved configuration
     tasks = [prepare(task, args.tasks, args.command_timeout) for task in load_tasks(args.tasks, "all", args.task)]
     random.Random(0).shuffle(tasks)
+    tasks = tasks[:args.limit]
     settings = {"config": asdict(config), "prices": [asdict(price) for price in ledger.prices], "upstream": {"version": UPSTREAM_VERSION, "sha": UPSTREAM_SHA,
                 "config": UPSTREAM_CONFIG, "litellm": importlib.metadata.version("litellm") if upstream else None},
                 "tasks": args.tasks.name, "command_timeout": args.command_timeout,
@@ -288,7 +293,8 @@ def run(args: argparse.Namespace) -> int:
         key = f"{harness}/{task.id}/{sample}/{uuid.uuid4().hex[:8]}"
         run_dir = args.output / "runs" / harness / f"{task.id}__s{sample}__{key[-8:]}"
         started = time.monotonic()
-        outcome = (run_ours if harness == OURS else run_mini)(task, replace(config, seed=sample), run_dir, ledger, key, upstream)
+        outcome = (run_mini if harness == MINI else run_ours)(
+            task, replace(config, seed=sample, **VARIANTS[harness]), run_dir, ledger, key, upstream)
         row = {"harness": harness, "task_id": task.id, "repo": task.metadata.get("source_repo", ""), "sample": sample, **outcome,
                "usage": ledger.attempt_total(key), "seconds": round(time.monotonic() - started, 1)}
         with lock, rows_path.open("a", encoding="utf-8") as stream:
@@ -319,14 +325,15 @@ def read_rows(path: Path) -> list[dict]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()] if path.exists() else []
 
 
-def compare(rows: list[dict]) -> dict:
-    """Per-harness totals and paired differences (ours minus mini-SWE-agent) over tasks both agents attempted."""
-    grouped: dict[str, dict[str, list[dict]]] = {OURS: {}, MINI: {}}
+def compare(rows: list[dict], first: str = OURS, second: str = MINI) -> dict:
+    """Per-harness totals and paired differences (first minus second) over tasks both agents attempted."""
+    grouped: dict[str, dict[str, list[dict]]] = {first: {}, second: {}}
     for row in rows:
-        grouped[row["harness"]].setdefault(row["task_id"], []).append(row)
-    tasks = sorted(set(grouped[OURS]) & set(grouped[MINI]))
+        if row["harness"] in grouped:
+            grouped[row["harness"]].setdefault(row["task_id"], []).append(row)
+    tasks = sorted(set(grouped[first]) & set(grouped[second]))
     for task in tasks:
-        if len({row["sample"] for row in grouped[OURS][task]} ^ {row["sample"] for row in grouped[MINI][task]}):
+        if len({row["sample"] for row in grouped[first][task]} ^ {row["sample"] for row in grouped[second][task]}):
             raise ValueError(f"{task}: the two agents have different numbers of attempts")
     if not tasks:
         raise ValueError("no task was attempted by both agents")
@@ -339,8 +346,8 @@ def compare(rows: list[dict]) -> dict:
     names = ("resolved", "submission_resolved", "yuan", "input", "cached", "output", "calls", "commands", "seconds")
     means = {harness: {name: [sum(value(row, name) for row in by_task[task]) / len(by_task[task]) for task in tasks] for name in names}
              for harness, by_task in grouped.items()}
-    report: dict[str, Any] = {"tasks": len(tasks), "attempts_per_harness": sum(len(grouped[OURS][task]) for task in tasks)}
-    for harness in (OURS, MINI):
+    report: dict[str, Any] = {"tasks": len(tasks), "attempts_per_harness": sum(len(grouped[first][task]) for task in tasks)}
+    for harness in (first, second):
         used = [row for task in tasks for row in grouped[harness][task]]
         resolved = sum(value(row, "resolved") for row in used)
         report[harness] = {**{name: sum(means[harness][name]) / len(tasks) for name in names},
@@ -351,11 +358,10 @@ def compare(rows: list[dict]) -> dict:
                                        / sum(row["repo"] == repo for row in used) for repo in sorted({row["repo"] for row in used})}}
     report["difference"] = {}
     for name in names:
-        deltas = [ours - mini for ours, mini in zip(means[OURS][name], means[MINI][name], strict=True)]
+        deltas = [a - b for a, b in zip(means[first][name], means[second][name], strict=True)]
         report["difference"][name] = {"mean": sum(deltas) / len(deltas), "ci95": list(bootstrap(deltas))}
-    ours, mini = means[OURS]["resolved"], means[MINI]["resolved"]
-    report["discordant_tasks"] = {"only_ours": sum(a > b for a, b in zip(ours, mini, strict=True)),
-                                  "only_mini": sum(a < b for a, b in zip(ours, mini, strict=True))}
+    pairs = list(zip(means[first]["resolved"], means[second]["resolved"], strict=True))
+    report["discordant_tasks"] = {f"only_{first}": sum(a > b for a, b in pairs), f"only_{second}": sum(a < b for a, b in pairs)}
     return report
 
 
@@ -367,7 +373,8 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--task", action="append", help="only these task IDs")
     execute.add_argument("--output", type=Path, required=True)
     execute.add_argument("--upstream-repo", type=Path, help=f"checkout of mini-SWE-agent v{UPSTREAM_VERSION}")
-    execute.add_argument("--harness", action="append", choices=[OURS, MINI], help="default: both")
+    execute.add_argument("--harness", action="append", choices=list(VARIANTS), help="default: ours and mini-swe-agent")
+    execute.add_argument("--limit", type=int, help="only the first N tasks of the fixed random order")
     execute.add_argument("--samples", type=int, default=1)
     execute.add_argument("--workers", type=int, default=6)
     execute.add_argument("--model", required=True)
@@ -384,12 +391,13 @@ def main(argv: list[str] | None = None) -> int:
     execute.add_argument("--limit-yuan", type=float, required=True)
     summarize = commands.add_parser("report")
     summarize.add_argument("--input", type=Path, nargs="+", required=True)
+    summarize.add_argument("--pair", nargs=2, choices=list(VARIANTS), default=[OURS, MINI], metavar=("A", "B"), help="report A minus B")
     summarize.add_argument("--exclude-repo", action="append", default=[], metavar="NAME", help="leave out tasks whose ID starts with NAME")
     args = parser.parse_args(argv)
     if args.command == "report":
         rows = [{**row, "sample": (index, row["sample"])} for index, folder in enumerate(args.input)
                 for row in read_rows(folder / "attempts.jsonl") if not row["task_id"].startswith(tuple(args.exclude_repo) or ("\0",))]
-        print(json.dumps(compare(rows), indent=1))
+        print(json.dumps(compare(rows, *args.pair), indent=1))
         return 0
     args.harness = args.harness or [OURS, MINI]
     if MINI in args.harness and args.upstream_repo is None:

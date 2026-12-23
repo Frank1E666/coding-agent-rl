@@ -70,7 +70,7 @@ def test_differences_are_paired_by_task_and_ungraded_attempts_are_failures():
     assert report["difference"]["resolved"]["ci95"] == [-1.0, 0.5]
     assert report["difference"]["yuan"]["mean"] == pytest.approx(-0.3)
     assert report[OURS]["yuan_per_resolved"] == pytest.approx(0.4)
-    assert report["discordant_tasks"] == {"only_ours": 1, "only_mini": 1}
+    assert report["discordant_tasks"] == {"only_ours": 1, "only_mini-swe-agent": 1}
 
 
 def test_unequal_numbers_of_attempts_are_refused():
@@ -170,6 +170,17 @@ def test_our_harness_is_metered_and_a_finished_run_is_not_repeated(endpoint, tmp
     assert len(endpoint.requests) == 3
     with pytest.raises(ValueError, match="other settings"):
         compare(endpoint, tmp_path / "out", *arguments, "--temperature", "0")
+
+
+def test_the_thinking_variant_differs_only_in_its_two_options(endpoint, tmp_path, capsys):
+    assert compare(endpoint, tmp_path / "out", "--harness", OURS, "--harness", "ours-thinking", "--limit-yuan", "1", "--limit", "1") == 0
+    rows = {row["harness"]: row for row in compare_harnesses.read_rows(tmp_path / "out/attempts.jsonl")}
+    configs = {name: json.loads((Path(row["run_dir"]) / "result.json").read_text())["config"] for name, row in rows.items()}
+    changed = {key for key, value in configs["ours"].items() if configs["ours-thinking"][key] != value}
+    assert changed == {"history_reasoning", "reply_format"}
+    capsys.readouterr()
+    assert compare_harnesses.main(["report", "--input", str(tmp_path / "out"), "--pair", "ours-thinking", "ours"]) == 0
+    assert json.loads(capsys.readouterr().out)["difference"]["resolved"]["mean"] == 0.0
 
 
 def test_reaching_the_limit_leaves_no_row_and_the_attempt_can_be_resumed(endpoint, tmp_path):
