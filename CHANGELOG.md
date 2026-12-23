@@ -5,7 +5,10 @@
 ## 未发布
 
 **更名**：
-- 按用户要求，项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
+- 项目从 budget-agent 更名为 coding-agent-rl：GitHub 仓库、Python 包 `coding_agent_rl`、命令行 `coding-agent-rl` 和 `coding-agent-rl-learn`、GPU 主机上的部署目录。评分插件的模块名 `budget_agent_pytest_outcomes` 和环境变量 `BUDGET_AGENT_OUTCOMES` 已经装进构建好的任务环境，保持不变。历史实验记录中的产物名（如 `budget-agent-<commit>.tar.gz`）按当时的名字保留，记录里的代码路径和仓库链接改为新名字。
+
+**文档**：
+- 主干只保留与当前方法有关的文档。第一阶段（2026 年 10 月）的逐日日志、验证记录和 `runs/` 产物移出主干，可在 `v0.4.1` 标签下查看，[项目历史](docs/HISTORY.md)改为一页摘要。测试用到的两组样例移到 `tests/fixtures/`。
 
 **工程**：
 - `pack_rollouts.py` 在 Linux 上用 fork 出来的进程并行打包，逐个报告完成的池子。逐文件的 tar 工作持有 GIL，8 个线程在 10 核主机上只用到约 1.3 个核。本地 4 个合成池共 100,000 个文件、并行 4 个时，用时从 41.7 秒降到 10.3 秒（PR #106）。

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 
-CASE = Path(__file__).resolve().parents[1] / "runs/iteration-20261102-14182-controls"
+CASE = Path(__file__).resolve().parent / "fixtures/swebench-14182-controls"
 MEMBER = "blobs/sha256/" + "a" * 64
 LEGACY_IMPORT = (
     'set -euo pipefail; tar -C "$1" -cf - oci-layout index.json blobs | '

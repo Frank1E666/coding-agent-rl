@@ -1,6 +1,5 @@
 # Prepared reference candidate, not an executed or successful model experiment.
 # Beijing endpoint and dated model checked against Alibaba Cloud docs 2026-10-27.
-# See docs/REFERENCE_PILOT_2026-10-27.md for authorization, staged gates and CNY costs.
 [run]
 provider = "openai-compatible"
 model = "qwen3.8-max-0902"

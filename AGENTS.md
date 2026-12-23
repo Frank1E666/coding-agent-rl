@@ -1,8 +1,27 @@
-# Project working agreements
+# Working agreements
 
-- Current GitHub repository: `https://github.com/Frank1E666/coding-agent-rl` (public). The project was named budget-agent until 2026-12-21, when the user renamed it; GitHub redirects the old address. This project-specific instruction supersedes the workspace's default account preference. Verify the active account with `gh api user --jq .login` before repository administration. Use the repository-local commit identity `Frank1E666 <234151135+Frank1E666@users.noreply.github.com>`; do not change global Git identity. The previous Frank081202 repository remains available as remote `frank-original`; preserve its existing history.
+Notes for anyone, human or coding agent, who changes this repository.
 
-- The user explicitly prohibits training on their local computer. Do not start local SFT, RL, GPU training, or automatic training smoke jobs. Future model training must use cloud GPU hardware provided by the user; first state the required GPU and resource estimate.
-- Local work may edit code, inspect saved artifacts, and run CPU-only software checks. The lightweight `.venv` test environment does not include the optional model training stack.
-- Keep agent code direct: typed internal contracts, validation at external boundaries, and specific exceptions. Avoid broad exception swallowing, repeated internal validation, silent fallbacks, or speculative compatibility layers.
-- Preserve original experiment artifacts. The `runs/learning-v2/grpo` attempt is invalidated because a grader parsing error produced a false negative. Its update is not evidence of valid RL training. The fixed grader requires fresh cloud rollouts from a valid checkpoint.
+## Commands
+
+```bash
+python -m pip install -e ".[dev,tokens]"
+python -m pytest -q                 # torch-dependent tests skip without the training stack
+ruff check src scripts tests
+mypy
+```
+
+## Code
+
+- The library (`src/coding_agent_rl`) depends only on the standard library. Tokenizers and the training stack are optional extras, imported where they are used.
+- Validate at external boundaries (model endpoints, manifests, saved artifacts) and keep internal contracts typed. No broad exception handling, silent fallbacks or speculative compatibility layers.
+- Every behaviour change comes with a test. Numerical changes to training code are checked against a reference computation on a tiny CPU model.
+- `zip` is always `strict=True`.
+
+## Experiments
+
+- Training and model evaluation run on the GPU host only, never as part of the test suite. Development machines run CPU checks and analysis of saved artifacts.
+- Freeze the question, the decision rule and the budget in `docs/EXPERIMENT_*.md` before a run. Append results afterwards; never edit a frozen rule. Correct mistakes with a dated note.
+- Do not modify archived experiment data under `docs/data/`. Add new files next to it.
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for the full workflow.

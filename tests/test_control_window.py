@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "runs/iteration-20261102-14182-controls/run_controls.sh"
+SCRIPT = Path(__file__).resolve().parent / "fixtures/swebench-14182-controls/run_controls.sh"
 # Last host clock sample before entering run_controls.sh and the verified stop,
 # both 2026-11-02 UTC. Actual dispatch after preflight had at most 106 seconds.
 ENTRY_EPOCH = 1793638629  # 16:57:09

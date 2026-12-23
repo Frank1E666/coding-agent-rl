@@ -19,7 +19,7 @@ def digest(data):
 
 def test_14182_solver_manifest_only_changes_the_image_reference():
     root = Path(__file__).resolve().parents[1]
-    spec = json.loads((root / "runs/iteration-20261102-14182-controls/14182-spec.json").read_bytes())
+    spec = json.loads((root / "tests/fixtures/swebench-14182-controls/14182-spec.json").read_bytes())
     solver, image = spec["solver"], spec["image"]
     pilot, pinned = (root / solver[k] for k in ("manifest", "pinned_solver_manifest"))
     assert digest(pilot.read_bytes()) == solver["manifest_sha256"]

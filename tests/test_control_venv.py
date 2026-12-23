@@ -7,7 +7,7 @@ import time
 import unittest
 
 
-SCRIPT = Path(__file__).resolve().parents[1] / "runs/iteration-20261102-14182-controls/run_controls.sh"
+SCRIPT = Path(__file__).resolve().parent / "fixtures/swebench-14182-controls/run_controls.sh"
 
 
 class ControlInterpreterTest(unittest.TestCase):

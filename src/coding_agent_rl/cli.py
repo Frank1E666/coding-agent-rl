@@ -158,7 +158,7 @@ def main(argv=None) -> int:
                 except ModuleNotFoundError as exc:
                     if exc.name != "openjudge":
                         raise
-                    raise ValueError("OpenJudge is optional; configure the pinned contract environment described in docs/UPSTREAM_EVALUATION_REVIEW.md") from exc
+                    raise ValueError("OpenJudge is optional; install requirements-openjudge-contract.lock.txt next to a checkout of agentscope-ai/OpenJudge (see .github/workflows/tests.yml)") from exc
                 report["openjudge"] = asyncio.run(evaluate_openjudge(results))
                 upstream_ok = all(
                     len(report["openjudge"].get(name, [])) == len(results)
